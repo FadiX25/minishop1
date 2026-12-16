@@ -8,6 +8,7 @@ import '../data/products_data.dart';
 import '../data/products_repository.dart';
 import '../models/product.dart';
 import '../widgets/product_tile.dart';
+import '../widgets/theme_mode_button.dart';
 
 class HomeScreen extends StatefulWidget {
   final ProductsRepository? repository;
@@ -18,6 +19,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  ColorScheme get cs => Theme.of(context).colorScheme;
   String? selectedCategory;
   String searchQuery = '';
   bool get _usesDemoCatalog =>
@@ -49,18 +51,18 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _chip(String label, String? value) {
     final isSelected = selectedCategory == value;
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: EdgeInsets.only(right: 8),
       child: ChoiceChip(
         label: Text(label),
         selected: isSelected,
         showCheckmark: false,
-        selectedColor: const Color(0xFF5B5FEF),
-        backgroundColor: Colors.white,
+        selectedColor: cs.primary,
+        backgroundColor: cs.surfaceContainer,
         side: BorderSide(
-          color: isSelected ? const Color(0xFF5B5FEF) : const Color(0xFFE5E7EB),
+          color: isSelected ? cs.primary : cs.outlineVariant,
         ),
         labelStyle: TextStyle(
-          color: isSelected ? Colors.white : const Color(0xFF52525B),
+          color: isSelected ? cs.onPrimary : cs.onSurface,
           fontWeight: FontWeight.w700,
         ),
         onSelected: (_) => setState(() => selectedCategory = value),
@@ -86,7 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: FutureBuilder<List<Product>>(
         future: _productsFuture,
         builder: (context, snapshot) {
-          final catalog = snapshot.data ?? const <Product>[];
+          final catalog = snapshot.data ?? <Product>[];
           var visibles = selectedCategory == null
               ? catalog
               : byCategory(catalog, selectedCategory!);
@@ -106,24 +108,24 @@ class _HomeScreenState extends State<HomeScreen> {
               if (_usesDemoCatalog)
                 SliverToBoxAdapter(
                   child: Container(
-                    margin: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                    padding: const EdgeInsets.all(12),
+                    margin: EdgeInsets.fromLTRB(20, 4, 20, 12),
+                    padding: EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF7E6),
+                      color: cs.primaryContainer,
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
                         Icon(
                           Icons.info_outline_rounded,
-                          color: Color(0xFF9A6700),
+                          color: cs.onPrimaryContainer,
                         ),
                         SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             'Catalogue de démonstration. Configurez PRODUCTS_API_URL pour charger les produits Google Sheets.',
                             style: TextStyle(
-                              color: Color(0xFF7A5300),
+                              color: cs.onPrimaryContainer,
                               fontSize: 13,
                             ),
                           ),
@@ -133,7 +135,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               if (snapshot.connectionState == ConnectionState.waiting)
-                const SliverFillRemaining(
+                SliverFillRemaining(
                   hasScrollBody: false,
                   child: Center(child: CircularProgressIndicator()),
                 )
@@ -163,7 +165,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                  padding: EdgeInsets.fromLTRB(20, 8, 20, 24),
                   sliver: SliverLayoutBuilder(
                     builder: (context, constraints) {
                       final width = constraints.crossAxisExtent;
@@ -208,44 +210,49 @@ class _HomeScreenState extends State<HomeScreen> {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+          padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Bienvenue chez',
-                          style: TextStyle(
-                            color: Color(0xFF71717A),
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        SizedBox(height: 2),
-                        Text(
-                          'MiniShop',
-                          style: TextStyle(
-                            color: Color(0xFF18181B),
-                            fontSize: 26,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.8,
-                          ),
-                        ),
-                      ],
-                    ),
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFC2410C), Color(0xFF9A3412)],
                   ),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFE7E7EE)),
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Bienvenue chez',
+                            style: TextStyle(
+                              color: Color(0xFFFFEDD5),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            'MiniShop',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 30,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.8,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    child: IconButton(
+                    const ThemeModeButton(),
+                    const SizedBox(width: 8),
+                    IconButton.filledTonal(
                       onPressed: () {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
@@ -258,29 +265,29 @@ class _HomeScreenState extends State<HomeScreen> {
                       tooltip: 'Panier',
                       icon: const Icon(Icons.shopping_bag_outlined),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: 20),
               TextField(
                 onChanged: (value) => setState(() => searchQuery = value),
                 decoration: InputDecoration(
                   hintText: 'Rechercher un produit',
-                  hintStyle: const TextStyle(color: Color(0xFFA1A1AA)),
-                  prefixIcon: const Icon(
+                  hintStyle: TextStyle(color: cs.onSurfaceVariant),
+                  prefixIcon: Icon(
                     Icons.search_rounded,
-                    color: Color(0xFF71717A),
+                    color: cs.onSurfaceVariant,
                   ),
                   suffixIcon: searchQuery.isEmpty
                       ? null
                       : IconButton(
                           onPressed: () => setState(() => searchQuery = ''),
-                          icon: const Icon(Icons.close_rounded),
+                          icon: Icon(Icons.close_rounded),
                         ),
                 ),
               ),
               if (catalog.isNotEmpty) ...[
-                const SizedBox(height: 18),
+                SizedBox(height: 18),
                 SizedBox(
                   height: 42,
                   child: ListView(
@@ -311,28 +318,28 @@ class _HomeScreenState extends State<HomeScreen> {
       hasScrollBody: false,
       child: Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 44, color: const Color(0xFFA1A1AA)),
-              const SizedBox(height: 12),
+              Icon(icon, size: 44, color: cs.onSurfaceVariant),
+              SizedBox(height: 12),
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Color(0xFF52525B),
+                style: TextStyle(
+                  color: cs.onSurface,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 6),
+              SizedBox(height: 6),
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFF71717A)),
+                style: TextStyle(color: cs.onSurfaceVariant),
               ),
               if (actionLabel != null && onAction != null) ...[
-                const SizedBox(height: 16),
+                SizedBox(height: 16),
                 FilledButton(onPressed: onAction, child: Text(actionLabel)),
               ],
             ],

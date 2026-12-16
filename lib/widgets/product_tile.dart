@@ -16,14 +16,15 @@ class ProductTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cs.surfaceContainer,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFEEEEF3)),
-        boxShadow: const [
+        border: Border.all(color: cs.outlineVariant),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x0A18181B),
+            color: cs.shadow.withValues(alpha: 0.08),
             blurRadius: 18,
             offset: Offset(0, 8),
           ),
@@ -36,7 +37,7 @@ class ProductTitle extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(10),
+            padding: EdgeInsets.all(10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -54,21 +55,21 @@ class ProductTitle extends StatelessWidget {
                         top: 6,
                         right: 6,
                         child: Container(
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
+                          decoration: BoxDecoration(
+                            color: cs.surfaceContainer,
                             shape: BoxShape.circle,
                           ),
-                          child: const FavoriteButton(),
+                          child: FavoriteButton(),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: 10),
                 Expanded(
                   flex: 3,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    padding: EdgeInsets.symmetric(horizontal: 4),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -76,22 +77,22 @@ class ProductTitle extends StatelessWidget {
                           product.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF27272A),
+                            color: cs.onSurface,
                           ),
                         ),
-                        const SizedBox(height: 5),
+                        SizedBox(height: 5),
                         Text(
                           product.formattedPrice,
-                          style: const TextStyle(
-                            color: Color(0xFF5B5FEF),
+                          style: TextStyle(
+                            color: cs.primary,
                             fontWeight: FontWeight.w800,
                             fontSize: 14,
                           ),
                         ),
-                        const Spacer(),
+                        Spacer(),
                         RatingStars(rating: product.rating),
                       ],
                     ),
