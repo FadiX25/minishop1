@@ -1,9 +1,16 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 import 'package:minishop1/config/app_config.dart';
-import 'package:minishop1/models/product.dart';
+import 'package:minishop1/data/customer_api_client.dart';
+import 'package:minishop1/models/customer_details.dart';
 import 'package:minishop1/data/products_repository.dart';
+import 'package:minishop1/models/product.dart';
+import 'package:minishop1/screens/customer_details_screen.dart';
 import 'package:minishop1/screens/home_screen.dart';
 
 class FakeProductsRepository implements ProductsRepository {
@@ -66,5 +73,172 @@ void main() {
 
     expect(find.text('Smartphone Nova X'), findsOneWidget);
     expect(find.text('Ordinateur portable Air 14'), findsNothing);
+  });
+
+  testWidgets('Customer form requires all customer details', (
+    WidgetTester tester,
+  ) async {
+    final product = Product(
+      id: 1,
+      title: 'Test product',
+      description: '',
+      category: 'test',
+      price: 10,
+      stock: 1,
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: CustomerDetailsScreen(product: product)),
+    );
+
+    await tester.tap(find.text('Envoyer mes informations'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ce champ est obligatoire.'), findsNWidgets(5));
+  });
+
+  test('Customer API follows the Apps Script response redirect once', () async {
+    Map<String, String>? submittedFields;
+    var postCount = 0;
+    var getCount = 0;
+    final client = MockClient((request) async {
+      if (request.method == 'POST') {
+        postCount++;
+        submittedFields = request.bodyFields;
+        return http.Response(
+          '',
+          302,
+          headers: {
+            'location': 'https://script.googleusercontent.com/macros/echo?response=test',
+          },
+        );
+      }
+
+      getCount++;
+      expect(request.method, 'GET');
+      return http.Response(jsonEncode({'success': true}), 200);
+    });
+    final api = CustomerApiClient(
+      endpoint: 'https://example.com/exec',
+      httpClient: client,
+    );
+
+    await api.saveCustomer(
+      const CustomerDetails(
+        email: 'alex@example.com',
+        firstName: 'Alex',
+        lastName: 'Smith',
+        phoneNumber: '+21612345678',
+        deliveryAddress: '1 Main Street',
+      ),
+    );
+
+    expect(submittedFields, {
+      'email': 'alex@example.com',
+      'first_name': 'Alex',
+      'last_name': 'Smith',
+      'phone_number': '+21612345678',
+      'delivery_address': '1 Main Street',
+    });
+    expect(postCount, 1);
+    expect(getCount, 1);
+    client.close();
+  });
+
+  test('Customer API rejects redirects outside Google Apps Script', () async {
+    var requestCount = 0;
+    final client = MockClient((_) async {
+      requestCount++;
+      return http.Response(
+        '',
+        302,
+        headers: {'location': 'https://example.org/response'},
+      );
+    });
+    final api = CustomerApiClient(
+      endpoint: 'https://example.com/exec',
+      httpClient: client,
+    );
+
+    await expectLater(
+      api.saveCustomer(
+        const CustomerDetails(
+          email: 'alex@example.com',
+          firstName: 'Alex',
+          lastName: 'Smith',
+          phoneNumber: '+21612345678',
+          deliveryAddress: '1 Main Street',
+        ),
+      ),
+      throwsA(
+        isA<CustomerApiException>().having(
+          (error) => error.message,
+          'message',
+          contains('redirection non reconnue'),
+        ),
+      ),
+    );
+    expect(requestCount, 1);
+    client.close();
+  });
+
+  test('Customer API identifies a deployment missing doPost', () async {
+    final client = MockClient(
+      (_) async =>
+          http.Response('<html>Script function not found: doPost</html>', 200),
+    );
+    final api = CustomerApiClient(
+      endpoint: 'https://example.com/exec',
+      httpClient: client,
+    );
+
+    await expectLater(
+      api.saveCustomer(
+        const CustomerDetails(
+          email: 'alex@example.com',
+          firstName: 'Alex',
+          lastName: 'Smith',
+          phoneNumber: '+21612345678',
+          deliveryAddress: '1 Main Street',
+        ),
+      ),
+      throwsA(
+        isA<CustomerApiException>().having(
+          (error) => error.message,
+          'message',
+          contains('déployée ne contient pas doPost'),
+        ),
+      ),
+    );
+    client.close();
+  });
+
+  test('Customer API explains unrecognized non-JSON responses', () async {
+    final client = MockClient(
+      (_) async => http.Response('<html>deployment error</html>', 200),
+    );
+    final api = CustomerApiClient(
+      endpoint: 'https://example.com/exec',
+      httpClient: client,
+    );
+
+    await expectLater(
+      api.saveCustomer(
+        const CustomerDetails(
+          email: 'alex@example.com',
+          firstName: 'Alex',
+          lastName: 'Smith',
+          phoneNumber: '+21612345678',
+          deliveryAddress: '1 Main Street',
+        ),
+      ),
+      throwsA(
+        isA<CustomerApiException>().having(
+          (error) => error.message,
+          'message',
+          contains('réponse invalide'),
+        ),
+      ),
+    );
+    client.close();
   });
 }

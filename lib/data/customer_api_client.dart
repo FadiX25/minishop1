@@ -1,0 +1,105 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../models/customer_details.dart';
+
+class CustomerApiException implements Exception {
+  final String message;
+
+  const CustomerApiException(this.message);
+
+  @override
+  String toString() => message;
+}
+
+class CustomerApiClient {
+  final String endpoint;
+  final http.Client httpClient;
+
+  CustomerApiClient({required this.endpoint, http.Client? httpClient})
+    : httpClient = httpClient ?? http.Client();
+
+  Future<void> saveCustomer(CustomerDetails customer) async {
+    if (endpoint.trim().isEmpty) {
+      throw const CustomerApiException(
+        'Configurez CUSTOMER_API_URL pour enregistrer vos informations.',
+      );
+    }
+
+    final uri = Uri.tryParse(endpoint);
+    if (uri == null || !uri.hasAuthority || uri.scheme != 'https') {
+      throw const CustomerApiException(
+        'L’URL client doit être une URL HTTPS valide.',
+      );
+    }
+
+    try {
+      var response = await httpClient.post(
+        uri,
+        headers: const {
+          'Accept': 'application/json',
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: customer.toFormFields(),
+      );
+
+      if (response.statusCode == 302) {
+        final location = response.headers['location'];
+        final locationUri = location == null ? null : Uri.tryParse(location);
+        if (locationUri == null) {
+          throw const CustomerApiException(
+            'L’envoi a peut-être été accepté, mais la confirmation est introuvable. Vérifiez User Table avant de réessayer.',
+          );
+        }
+
+        final redirectUri = uri.resolveUri(locationUri);
+        if (redirectUri.scheme != 'https' ||
+            redirectUri.host != 'script.googleusercontent.com') {
+          throw const CustomerApiException(
+            'Le serveur a renvoyé une redirection non reconnue. Vérifiez User Table avant de réessayer.',
+          );
+        }
+        response = await httpClient.get(
+          redirectUri,
+          headers: const {'Accept': 'application/json'},
+        );
+      }
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw CustomerApiException(
+          'Impossible de confirmer l’enregistrement (${response.statusCode}). Vérifiez User Table avant de réessayer.',
+        );
+      }
+
+      dynamic decoded;
+      try {
+        decoded = jsonDecode(response.body);
+      } on FormatException {
+        final responseText = response.body.toLowerCase();
+        if (responseText.contains('dopost') &&
+            (responseText.contains('not found') ||
+                responseText.contains('تعذر العثور'))) {
+          throw const CustomerApiException(
+            'La version Apps Script déployée ne contient pas doPost. Modifiez le déploiement existant avec une nouvelle version.',
+          );
+        }
+        throw const CustomerApiException(
+          'Le serveur de commande a renvoyé une réponse invalide. Vérifiez que la dernière version Apps Script, avec doPost, est déployée comme application Web accessible à tous.',
+        );
+      }
+      if (decoded is! Map<String, dynamic> || decoded['success'] != true) {
+        final message = decoded is Map<String, dynamic>
+            ? decoded['error']?.toString()
+            : null;
+        throw CustomerApiException(
+          message ?? 'Le serveur n’a pas confirmé l’enregistrement.',
+        );
+      }
+    } on http.ClientException {
+      throw const CustomerApiException(
+        'Impossible de contacter le serveur de commande.',
+      );
+    }
+  }
+}
