@@ -9,5 +9,4 @@ class AppConfig {
   );
 
   static bool get hasProductsApiUrl => productsApiUrl.trim().isNotEmpty;
-  static bool get hasCustomerApiUrl => customerApiUrl.trim().isNotEmpty;
 }
