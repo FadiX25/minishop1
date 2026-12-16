@@ -33,15 +33,22 @@ access Google Sheets directly and does not contain Google credentials.
    tab to the response.
 7. Click **Deploy**, authorize the script when prompted, then copy the web app
    URL ending in `/exec`.
-8. Run Flutter with the deployed URL:
+8. The deployed URL can be set as the app's default in
+   `lib/config/app_config.dart`, or overridden when launching:
 
    ```powershell
    flutter run --dart-define="PRODUCTS_API_URL=https://script.google.com/macros/s/DEPLOYMENT_ID/exec"
    ```
 
-Replace the example URL with the one from your deployment. No endpoint is
-preconfigured. Without the setting, the app shows the bundled demo catalog
-with a notice instead.
+Replace the example URL with the one from your deployment if overriding the
+default. With the current deployment URL configured in `app_config.dart`, run
+the app directly with:
+
+   ```powershell
+   flutter run
+   ```
+
+Without a configured URL, the app shows the bundled demo catalog with a notice.
 
 ## Android release signing
 

@@ -4,7 +4,7 @@
 
 - Added a read-only Google Apps Script endpoint template for the provided sheet ID and `Article Table ` tab.
 - Restricted the public script response to the documented product fields.
-- Added endpoint configuration through `--dart-define=PRODUCTS_API_URL=...`; no deployed URL is assumed.
+- Set the user-provided deployment URL as the default `PRODUCTS_API_URL`, so plain `flutter run` loads the live catalog; `--dart-define` can still override it.
 - Added `Product.fromJson` parsing for numeric or string IDs and prices.
 - Added an HTTP API client and repository for catalog requests.
 - Connected the home screen to the fetched catalog with loading, error, retry, empty, and no-results states.
