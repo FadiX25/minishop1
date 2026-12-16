@@ -27,10 +27,12 @@ access Google Sheets directly and does not contain Google credentials.
    save the project.
 4. Choose **Deploy → New deployment**.
 5. Click the gear icon, select **Web app**, and set **Execute as** to **Me**.
-6. Set **Who has access** to **Anyone** so the catalog can be read without
-   Google credentials. The script publishes only its explicit product-field
-   allowlist from `Article Table `; never add customer data or the `User Table `
-   tab to the response.
+6. Set **Who has access** to **Anyone** so the catalog can be read and customer
+   information can be submitted without Google credentials. The `User Table`
+   tab must have these column headers in its first row:
+   `email`, `first_name`, `last_name`, `phone_number`, `delivery_address`.
+   The GET response publishes only its explicit product-field allowlist from
+   `Article Table ` and never includes customer data.
 7. Click **Deploy**, authorize the script when prompted, then copy the web app
    URL ending in `/exec`.
 8. The deployed URL can be set as the app's default in
@@ -49,6 +51,12 @@ the app directly with:
    ```
 
 Without a configured URL, the app shows the bundled demo catalog with a notice.
+The same deployment handles customer submissions. To use a separate deployment,
+set `CUSTOMER_API_URL` to its `/exec` URL. Deploy a new version of the Apps
+Script after changing `Code.gs`: open **Deploy → Manage deployments**, edit the
+existing web app deployment, choose **New version**, and click **Deploy**. This
+updates the existing `/exec` URL used by the app. Creating a separate deployment
+creates a different URL that must be configured in the app.
 
 ## Android release signing
 

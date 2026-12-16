@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'customer_details_screen.dart';
 import '../models/product.dart';
 import '../widgets/product_image.dart';
 import '../widgets/rating_stars.dart';
@@ -200,27 +201,19 @@ class ProductDetailScreen extends StatelessWidget {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFEEEEF3)),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.shopping_bag_outlined, color: Color(0xFF71717A)),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'La fonctionnalité panier n’est pas encore disponible.',
-                    style: TextStyle(
-                      color: Color(0xFF71717A),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: product.inStock
+                  ? () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => CustomerDetailsScreen(product: product),
+                      ),
+                    )
+                  : null,
+              icon: const Icon(Icons.shopping_bag_outlined),
+              label: Text(product.inStock ? 'Commander' : 'Rupture de stock'),
             ),
           ),
         ),
