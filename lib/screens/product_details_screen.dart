@@ -5,6 +5,7 @@ import '../models/product.dart';
 import '../widgets/product_image.dart';
 import '../widgets/rating_stars.dart';
 import '../widgets/favorite_button.dart';
+import '../widgets/theme_mode_button.dart';
 
 class ProductDetailScreen extends StatelessWidget {
   final Product product;
@@ -13,25 +14,28 @@ class ProductDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7FB),
+      backgroundColor: cs.surface,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Détail du produit',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         leading: Padding(
-          padding: const EdgeInsets.all(8),
+          padding: EdgeInsets.all(8),
           child: IconButton(
             style: IconButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: const Color(0xFF27272A),
+              backgroundColor: cs.surfaceContainer,
+              foregroundColor: cs.onSurface,
             ),
             onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.arrow_back_rounded),
+            icon: Icon(Icons.arrow_back_rounded),
           ),
         ),
-        actions: const [
+        actions: [
+          ThemeModeButton(),
           Padding(padding: EdgeInsets.only(right: 12), child: FavoriteButton()),
         ],
       ),
@@ -41,73 +45,70 @@ class ProductDetailScreen extends StatelessWidget {
           final image = Container(
             height: wide ? 420 : 300,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: cs.surfaceContainer,
               borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: const Color(0xFFEEEEF3)),
+              border: Border.all(color: cs.outlineVariant),
             ),
             clipBehavior: Clip.antiAlias,
             child: ProductImage(product: product),
           );
 
           final details = Container(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: cs.surfaceContainer,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFEEEEF3)),
+              border: Border.all(color: cs.outlineVariant),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   product.title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 26,
                     height: 1.15,
                     fontWeight: FontWeight.w900,
                     letterSpacing: -0.6,
-                    color: Color(0xFF27272A),
+                    color: cs.onSurface,
                   ),
                 ),
                 if (product.brand != null || product.sku != null) ...[
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                   Text(
                     [
                       if (product.brand != null) product.brand!,
                       if (product.sku != null) 'SKU ${product.sku}',
                     ].join(' · '),
-                    style: const TextStyle(
-                      color: Color(0xFF71717A),
+                    style: TextStyle(
+                      color: cs.onSurfaceVariant,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
-                const SizedBox(height: 14),
+                SizedBox(height: 14),
                 Row(
                   children: [
                     Text(
                       product.formattedPrice,
-                      style: const TextStyle(
-                        color: Color(0xFF5B5FEF),
+                      style: TextStyle(
+                        color: cs.primary,
                         fontSize: 24,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    const Spacer(),
+                    Spacer(),
                     RatingStars(rating: product.rating),
                   ],
                 ),
-                const SizedBox(height: 18),
+                SizedBox(height: 18),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
                     color: product.inStock
-                        ? const Color(0xFFEAF8EF)
-                        : const Color(0xFFFFECEC),
+                        ? Color(dark ? 0xFF143524 : 0xFFEAF8EF)
+                        : cs.errorContainer,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Row(
@@ -119,61 +120,58 @@ class ProductDetailScreen extends StatelessWidget {
                             : Icons.error_rounded,
                         size: 16,
                         color: product.inStock
-                            ? const Color(0xFF168447)
-                            : const Color(0xFFB42318),
+                            ? Color(dark ? 0xFF7DDBA3 : 0xFF11703A)
+                            : cs.onErrorContainer,
                       ),
-                      const SizedBox(width: 6),
+                      SizedBox(width: 6),
                       Text(
                         product.inStock
                             ? 'En stock (${product.stock})'
                             : 'Rupture de stock',
                         style: TextStyle(
                           color: product.inStock
-                              ? const Color(0xFF168447)
-                              : const Color(0xFFB42318),
+                              ? Color(dark ? 0xFF7DDBA3 : 0xFF11703A)
+                              : cs.onErrorContainer,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 22),
-                const Text(
+                SizedBox(height: 22),
+                Text(
                   'Description',
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF27272A),
+                    color: cs.onSurface,
                   ),
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: 8),
                 Text(
                   product.description.isEmpty
                       ? 'Aucune description disponible.'
                       : product.description,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     height: 1.55,
-                    color: Color(0xFF71717A),
+                    color: cs.onSurfaceVariant,
                   ),
                 ),
                 if (product.sourceUrl != null) ...[
-                  const SizedBox(height: 18),
-                  const Text(
+                  SizedBox(height: 18),
+                  Text(
                     'Source du produit',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF27272A),
+                      color: cs.onSurface,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  SizedBox(height: 6),
                   SelectableText(
                     product.sourceUrl!,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF5B5FEF),
-                    ),
+                    style: TextStyle(fontSize: 13, color: cs.primary),
                   ),
                 ],
               ],
@@ -181,19 +179,17 @@ class ProductDetailScreen extends StatelessWidget {
           );
 
           return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            padding: EdgeInsets.fromLTRB(20, 12, 20, 24),
             child: wide
                 ? Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(flex: 5, child: image),
-                      const SizedBox(width: 20),
+                      SizedBox(width: 20),
                       Expanded(flex: 4, child: details),
                     ],
                   )
-                : Column(
-                    children: [image, const SizedBox(height: 16), details],
-                  ),
+                : Column(children: [image, SizedBox(height: 16), details]),
           );
         },
       ),

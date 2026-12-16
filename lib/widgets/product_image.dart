@@ -27,18 +27,19 @@ class ProductImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final fallback = Center(
       child: Container(
         width: 74,
         height: 74,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.72),
+          color: cs.surfaceContainer.withValues(alpha: 0.85),
           shape: BoxShape.circle,
         ),
         child: Icon(
           iconForCategory(product.category),
           size: 38,
-          color: const Color(0xFF5B5FEF),
+          color: cs.primary,
         ),
       ),
     );
@@ -46,10 +47,10 @@ class ProductImage extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFF0F1FF), Color(0xFFE8E9FF)],
+          colors: [cs.primaryContainer, cs.surfaceContainer],
         ),
         borderRadius: BorderRadius.circular(14),
       ),

@@ -11,6 +11,7 @@ class _FavoriteButtonState extends State<FavoriteButton> {
   bool isLiked = false;
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return IconButton(
       onPressed: () {
         setState(() {
@@ -19,7 +20,7 @@ class _FavoriteButtonState extends State<FavoriteButton> {
       },
       icon: Icon(
         isLiked ? Icons.favorite : Icons.favorite_border_outlined,
-        color: isLiked ? Colors.red : Colors.grey,
+        color: isLiked ? cs.primary : cs.onSurfaceVariant,
       ),
     );
   }
