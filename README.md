@@ -1,0 +1,61 @@
+# minishop1
+
+A new Flutter project.
+
+## Getting Started
+
+This project is a starting point for a Flutter application.
+
+A few resources to get you started if this is your first Flutter project:
+
+- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
+- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
+- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+
+For help getting started with Flutter development, view the
+[online documentation](https://docs.flutter.dev/), which offers tutorials,
+samples, guidance on mobile development, and a full API reference.
+
+## Google Sheets product catalog
+
+The app loads products from a read-only Apps Script JSON web app. It does not
+access Google Sheets directly and does not contain Google credentials.
+
+1. Open `google_apps_script/Code.gs` and copy its contents.
+2. Open the spreadsheet and choose **Extensions → Apps Script**.
+3. Paste the code into the Apps Script editor, replacing the starter code, and
+   save the project.
+4. Choose **Deploy → New deployment**.
+5. Click the gear icon, select **Web app**, and set **Execute as** to **Me**.
+6. Set **Who has access** to **Anyone** so the catalog can be read without
+   Google credentials. The script publishes only its explicit product-field
+   allowlist from `Article Table `; never add customer data or the `User Table `
+   tab to the response.
+7. Click **Deploy**, authorize the script when prompted, then copy the web app
+   URL ending in `/exec`.
+8. Run Flutter with the deployed URL:
+
+   ```powershell
+   flutter run --dart-define="PRODUCTS_API_URL=https://script.google.com/macros/s/DEPLOYMENT_ID/exec"
+   ```
+
+Replace the example URL with the one from your deployment. No endpoint is
+preconfigured. Without the setting, the app shows the bundled demo catalog
+with a notice instead.
+
+## Android release signing
+
+Release builds require a private signing keystore and `android/key.properties`.
+Create and back up your keystore securely; do not commit it or its passwords.
+The root `.gitignore` excludes `android/key.properties`, `.jks`, and `.keystore`
+files. Configure `key.properties` with your own values:
+
+```properties
+storePassword=YOUR_STORE_PASSWORD
+keyPassword=YOUR_KEY_PASSWORD
+keyAlias=YOUR_KEY_ALIAS
+storeFile=C:/path/to/your-upload-key.jks
+```
+
+Debug builds do not need this file. Release builds fail with a clear message
+until a valid signing configuration and keystore are present.
