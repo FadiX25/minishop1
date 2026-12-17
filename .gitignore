@@ -32,6 +32,7 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+/stock_agent.private.json
 
 # Symbolication related
 app.*.symbols

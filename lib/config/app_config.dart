@@ -7,6 +7,14 @@ class AppConfig {
     'CUSTOMER_API_URL',
     defaultValue: productsApiUrl,
   );
+  static const stockAgentWebhookUrl = String.fromEnvironment(
+    'STOCK_AGENT_WEBHOOK_URL',
+    defaultValue: 'https://nour25.app.n8n.cloud/webhook/stock-agent',
+  );
+  static const stockAgentApiKey = String.fromEnvironment('STOCK_AGENT_API_KEY');
 
   static bool get hasProductsApiUrl => productsApiUrl.trim().isNotEmpty;
+  static bool get hasStockAgentConfig =>
+      stockAgentWebhookUrl.trim().isNotEmpty &&
+      stockAgentApiKey.trim().isNotEmpty;
 }

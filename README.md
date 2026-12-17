@@ -72,6 +72,36 @@ unit prices. The script rejects carts if catalog prices changed. Redeploy the
 updated `Code.gs` as a new version before using cart checkout; older deployments
 accept the previous single-product request format.
 
+## Stock assistant
+
+The catalog includes a stock chat screen. The production webhook URL is set in
+`lib/config/app_config.dart`. Add the rotated n8n Webhook Header Auth value once
+to the local, Git-ignored `stock_agent.private.json` file:
+
+```powershell
+{
+  "STOCK_AGENT_API_KEY": "YOUR_ROTATED_HEADER_AUTH_VALUE"
+}
+```
+
+Use **Run and Debug → MiniShop (Windows)** in VS Code to start the app with the
+local config automatically. From a terminal, use:
+
+```powershell
+flutter run -d windows --dart-define-from-file=stock_agent.private.json
+```
+
+The example file is `stock_agent.private.example.json`. The private file is
+excluded from Git. Override the webhook with `STOCK_AGENT_WEBHOOK_URL` only
+when using another endpoint.
+
+The webhook must accept JSON containing `message` and `sessionId`, authenticate
+the `x-api-key` header, and return JSON with a non-empty `reply` string. The
+Header Auth key is compiled into the Flutter app when passed with
+`--dart-define`; it can be extracted from a distributed app. For a public
+production release, put the credential behind a server-side proxy instead of
+shipping the n8n key in the client.
+
 ## Android release signing
 
 Release builds require a private signing keystore and `android/key.properties`.

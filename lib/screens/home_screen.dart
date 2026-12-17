@@ -5,6 +5,7 @@ import '../data/shopping_state.dart';
 import '../screens/product_details_screen.dart';
 import '../screens/favorites_screen.dart';
 import '../screens/cart_screen.dart';
+import '../screens/stock_chat_screen.dart';
 import '../utils/catalog_utils.dart';
 import '../data/products_api_client.dart';
 import '../data/products_data.dart';
@@ -327,6 +328,58 @@ class _HomeScreenState extends State<HomeScreen> {
                           onPressed: () => setState(() => searchQuery = ''),
                           icon: Icon(Icons.close_rounded),
                         ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Material(
+                color: cs.secondaryContainer,
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const StockChatScreen()),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor: cs.primary,
+                          foregroundColor: cs.onPrimary,
+                          child: const Icon(Icons.smart_toy_outlined),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Assistant stock',
+                                style: TextStyle(
+                                  color: cs.onSecondaryContainer,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                'Posez vos questions sur les produits et leur disponibilite.',
+                                style: TextStyle(
+                                  color: cs.onSecondaryContainer,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.arrow_forward_ios,
+                          size: 16,
+                          color: cs.onSecondaryContainer,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
               if (catalog.isNotEmpty) ...[
