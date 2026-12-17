@@ -7,6 +7,7 @@ import '../data/customer_api_client.dart';
 import '../data/shopping_state.dart';
 import '../models/cart_item.dart';
 import '../models/customer_details.dart';
+import '../widgets/review_submission_card.dart';
 
 class CustomerDetailsScreen extends StatefulWidget {
   final List<CartItem> items;
@@ -240,40 +241,26 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
   }
 
   Widget _buildConfirmation(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.check_circle_outline_rounded,
-              color: Color(0xFF168447),
-              size: 56,
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'Vos informations ont été envoyées.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-            ),
-            if (_orderId != null) ...[
-              const SizedBox(height: 8),
-              SelectableText('Order number: $_orderId'),
-            ],
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Icon(Icons.check_circle_outline_rounded, color: Color(0xFF168447), size: 56),
+          const SizedBox(height: 16),
+          const Text('Vos informations ont ete envoyees.', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          if (_orderId != null) ...[
             const SizedBox(height: 8),
-            const Text(
-              'La boutique pourra vous contacter pour finaliser votre commande.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFF71717A)),
-            ),
-            const SizedBox(height: 20),
-            FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Terminé'),
-            ),
+            SelectableText('Order number: $_orderId', textAlign: TextAlign.center),
           ],
-        ),
+          const SizedBox(height: 8),
+          const Text('La boutique pourra vous contacter pour finaliser votre commande. Donnez votre avis sur vos articles :', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF71717A))),
+          const SizedBox(height: 16),
+          for (final item in widget.items)
+            ReviewSubmissionCard(item: item, orderId: _orderId ?? '', email: _emailController.text.trim()),
+          const SizedBox(height: 12),
+          FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Termine')),
+        ],
       ),
     );
   }

@@ -102,7 +102,7 @@ class ProductDetailScreen extends StatelessWidget {
                       ),
                     ),
                     Spacer(),
-                    RatingStars(rating: product.rating),
+                    RatingStars(rating: product.rating, reviewCount: product.reviewCount),
                   ],
                 ),
                 SizedBox(height: 18),
@@ -161,22 +161,27 @@ class ProductDetailScreen extends StatelessWidget {
                     color: cs.onSurfaceVariant,
                   ),
                 ),
-                if (product.sourceUrl != null) ...[
-                  SizedBox(height: 18),
-                  Text(
-                    'Source du produit',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: cs.onSurface,
+                const SizedBox(height: 24),
+                Text('Avis clients (${product.reviewCount})', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: cs.onSurface)),
+                const SizedBox(height: 10),
+                if (product.reviews.isEmpty)
+                  Text('Pas encore d avis. Commandez cet article pour partager votre experience.', style: TextStyle(color: cs.onSurfaceVariant))
+                else
+                  for (final review in product.reviews) ...[
+                    Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [RatingStars(rating: review.rating.toDouble()), const Spacer(), if (review.createdAt != null) Text('${review.createdAt!.day}/${review.createdAt!.month}/${review.createdAt!.year}', style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12))]),
+                            if (review.comment.isNotEmpty) ...[const SizedBox(height: 6), Text(review.comment)],
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 6),
-                  SelectableText(
-                    product.sourceUrl!,
-                    style: TextStyle(fontSize: 13, color: cs.primary),
-                  ),
-                ],
+                  ],
               ],
             ),
           );

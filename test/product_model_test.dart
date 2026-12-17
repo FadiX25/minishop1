@@ -14,7 +14,12 @@ void main() {
       'sku': 'SKU-42',
       'brand': 'Nova',
       'availability': 'in stock',
-      'source_url': 'https://example.com/product',
+      'rating': 4.5,
+      'review_count': 2,
+      'reviews': [
+        {'rating': 5, 'comment': 'Excellent'},
+        {'rating': 4, 'comment': 'Tres bien'},
+      ],
     });
 
     expect(product.id, 42);
@@ -24,8 +29,10 @@ void main() {
     expect(product.thumbnail, 'https://example.com/product.jpg');
     expect(product.sku, 'SKU-42');
     expect(product.brand, 'Nova');
-    expect(product.sourceUrl, 'https://example.com/product');
     expect(product.inStock, isTrue);
+    expect(product.rating, 4.5);
+    expect(product.reviewCount, 2);
+    expect(product.reviews, hasLength(2));
   });
 
   test('Product.fromJson handles unavailable products', () {

@@ -23,7 +23,6 @@ void main() {
               'sku': 'PH-14',
               'brand': 'Example',
               'availability': 'in stock',
-              'source_url': 'https://example.com/source',
             },
           ]),
           200,

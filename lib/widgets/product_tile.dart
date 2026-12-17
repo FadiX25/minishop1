@@ -92,7 +92,7 @@ class ProductTitle extends StatelessWidget {
                           ),
                         ),
                         Spacer(),
-                        RatingStars(rating: product.rating),
+                        RatingStars(rating: product.rating, reviewCount: product.reviewCount),
                       ],
                     ),
                   ),

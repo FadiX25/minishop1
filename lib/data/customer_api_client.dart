@@ -18,9 +18,11 @@ class CustomerApiException implements Exception {
 class CustomerApiClient {
   final String endpoint;
   final http.Client httpClient;
+  final bool _ownsClient;
 
   CustomerApiClient({required this.endpoint, http.Client? httpClient})
-    : httpClient = httpClient ?? http.Client();
+    : httpClient = httpClient ?? http.Client(),
+      _ownsClient = httpClient == null;
 
   Future<String> saveOrder({
     required CustomerDetails customer,
@@ -125,5 +127,74 @@ class CustomerApiClient {
         'Order confirmation timed out. Check Order Table before retrying to avoid a duplicate order.',
       );
     }
+  }
+
+  Future<void> saveReview({
+    required String orderId,
+    required int productId,
+    required String email,
+    required int rating,
+    required String comment,
+  }) async {
+    final uri = Uri.tryParse(endpoint);
+    if (uri == null || uri.scheme != 'https' || !uri.hasAuthority) {
+      throw const CustomerApiException('Configurez une URL HTTPS valide.');
+    }
+    try {
+      var response = await httpClient.post(
+        uri,
+        headers: const {
+          'Accept': 'application/json',
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: {
+          'action': 'create_review',
+          'order_id': orderId,
+          'product_id': productId.toString(),
+          'email': email,
+          'rating': rating.toString(),
+          'comment': comment.trim(),
+        },
+      ).timeout(const Duration(seconds: 25));
+      if (response.statusCode == 302) {
+        final location = response.headers['location'];
+        final redirect = location == null ? null : uri.resolve(location);
+        if (redirect == null ||
+            redirect.scheme != 'https' ||
+            redirect.host != 'script.googleusercontent.com') {
+          throw const CustomerApiException('La confirmation de l avis est introuvable.');
+        }
+        response = await httpClient.get(redirect).timeout(const Duration(seconds: 25));
+      }
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw CustomerApiException('Impossible d enregistrer l avis (${response.statusCode}).');
+      }
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic> || decoded['success'] != true) {
+        final serverError = decoded is Map<String, dynamic>
+            ? decoded['error']?.toString() ?? ''
+            : '';
+        if (serverError.toLowerCase().contains('missing order fields')) {
+          throw const CustomerApiException(
+            'Le serveur utilise une ancienne version. Redepployez le fichier google_apps_script/Code.gs pour activer les avis clients.',
+          );
+        }
+        throw CustomerApiException(
+          decoded is Map<String, dynamic>
+              ? serverError.isNotEmpty ? serverError : 'Impossible d enregistrer l avis.'
+              : 'Reponse invalide du serveur d avis.',
+        );
+      }
+    } on http.ClientException {
+      throw const CustomerApiException('Impossible de contacter le serveur d avis.');
+    } on TimeoutException {
+      throw const CustomerApiException('Le serveur d avis met trop de temps a repondre.');
+    } on FormatException {
+      throw const CustomerApiException('La reponse du serveur d avis est invalide.');
+    }
+  }
+
+  void close() {
+    if (_ownsClient) httpClient.close();
   }
 }

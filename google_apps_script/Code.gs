@@ -1,6 +1,8 @@
 const SPREADSHEET_ID = '1E7mFR9Xv-fSp5xJ8XO3K7RZhW397uK8KGhg93Fmqcuw';
 const PRODUCT_SHEET_NAME = 'Article Table ';
 const ORDER_SHEET_NAME = 'Order Table';
+const REVIEW_SHEET_NAME = 'Reviews Table';
+const REVIEW_HEADERS = ['product_id', 'order_id', 'rating', 'comment', 'created_at'];
 const ORDER_HEADERS = [
   'order_id',
   'created_at',
@@ -23,7 +25,7 @@ const ORDER_HEADERS = [
 function doGet() {
   const productFields = [
     'id', 'name', 'description', 'price_tnd', 'category', 'image_url',
-    'sku', 'brand', 'availability', 'source_url'
+    'sku', 'brand', 'availability'
   ];
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = ss.getSheetByName(PRODUCT_SHEET_NAME);
@@ -37,18 +39,46 @@ function doGet() {
   const missingFields = productFields.filter(field => headerIndexes[field] === undefined);
   if (missingFields.length) throw new Error(`Missing product columns: ${missingFields.join(', ')}`);
 
+  const reviewsByProduct = getReviewsByProduct(ss);
   const products = rows
     .filter(row => row[headerIndexes.id] !== '' && row[headerIndexes.id] != null)
-    .map(row => Object.fromEntries(productFields.map(field => [
-      field,
-      row[headerIndexes[field]] == null ? '' : row[headerIndexes[field]]
-    ])));
+    .map(row => {
+      const product = Object.fromEntries(productFields.map(field => [
+        field,
+        row[headerIndexes[field]] == null ? '' : row[headerIndexes[field]]
+      ]));
+      if (isPhone(product.category, product.name)) {
+        product.description = phoneDescription(product);
+      }
+      const productReviews = reviewsByProduct[String(product.id)] || [];
+      product.review_count = productReviews.length;
+      product.rating = productReviews.length
+        ? productReviews.reduce((sum, review) => sum + review.rating, 0) / productReviews.length
+        : '';
+      product.reviews = productReviews.slice(0, 10);
+      return product;
+    });
   return jsonOutput(products);
+}
+
+function isPhone(category, name) {
+  return /phone|smartphone|mobile|telephone|téléphone/i.test(`${category} ${name}`);
+}
+
+function phoneDescription(product) {
+  const brand = clean(product.brand);
+  const name = clean(product.name);
+  const details = clean(product.description);
+  const identity = [brand, name].filter(Boolean).join(' ');
+  const opening = identity ? `Découvrez ${identity} chez TeckNo.` : 'Découvrez ce smartphone chez TeckNo.';
+  const original = details && details.toLowerCase() !== name.toLowerCase() ? ` ${details}` : '';
+  return `${opening}${original} Consultez la disponibilité et les avis clients avant de commander.`;
 }
 
 function doPost(e) {
   try {
     const parameters = e && e.parameter ? e.parameter : {};
+    if (clean(parameters.action) === 'create_review') return createReview(parameters);
     const required = ['email', 'first_name', 'last_name', 'phone_number', 'delivery_address', 'items', 'request_id', 'payment_method'];
     const missing = required.filter(field => !String(parameters[field] || '').trim());
     if (missing.length) throw new Error(`Missing order fields: ${missing.join(', ')}`);
@@ -143,6 +173,92 @@ function doPost(e) {
   } catch (error) {
     return jsonOutput({ success: false, error: error.message || String(error) });
   }
+}
+
+function createReview(parameters) {
+  try {
+    const orderId = clean(parameters.order_id);
+    const productId = clean(parameters.product_id);
+    const email = clean(parameters.email).toLowerCase();
+    const rating = Number(parameters.rating);
+    const comment = clean(parameters.comment);
+    if (!orderId || !productId || !email || !Number.isInteger(rating) || rating < 1 || rating > 5) {
+      throw new Error('A valid order, product, email, and rating from 1 to 5 are required.');
+    }
+    if (comment.length > 1000) throw new Error('Review text must be 1000 characters or fewer.');
+
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const orderSheet = ss.getSheetByName(ORDER_SHEET_NAME);
+    if (!orderSheet || orderSheet.getLastRow() < 2) throw new Error('Order was not found.');
+    const orderRows = orderSheet.getDataRange().getDisplayValues();
+    const orderHeaders = orderRows.shift().map(header => String(header).trim());
+    const orderIndexes = Object.fromEntries(orderHeaders.map((header, index) => [header, index]));
+    for (const field of ['order_id', 'product_id', 'email']) {
+      if (orderIndexes[field] === undefined) throw new Error(`Order Table is missing ${field}.`);
+    }
+    const verified = orderRows.some(row =>
+      row[orderIndexes.order_id] === orderId &&
+      row[orderIndexes.product_id] === productId &&
+      row[orderIndexes.email].trim().toLowerCase() === email
+    );
+    if (!verified) throw new Error('Only the customer who placed this product order can review it.');
+
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      let sheet = ss.getSheetByName(REVIEW_SHEET_NAME);
+      if (!sheet) {
+        sheet = ss.insertSheet(REVIEW_SHEET_NAME);
+        sheet.appendRow(REVIEW_HEADERS);
+      }
+      const data = sheet.getDataRange().getDisplayValues();
+      const headers = data.shift().map(header => String(header).trim());
+      const indexes = Object.fromEntries(headers.map((header, index) => [header, index]));
+      const missing = REVIEW_HEADERS.filter(header => indexes[header] === undefined);
+      if (missing.length) {
+        sheet.getRange(1, headers.length + 1, 1, missing.length).setValues([missing]);
+        headers.push(...missing);
+        missing.forEach((header, index) => { indexes[header] = headers.length - missing.length + index; });
+      }
+      const existing = data.findIndex(row =>
+        row[indexes.order_id] === orderId && row[indexes.product_id] === productId
+      );
+      const values = {
+        product_id: productId,
+        order_id: orderId,
+        rating,
+        comment: safeCell(comment),
+        created_at: new Date()
+      };
+      const row = headers.map(header => values[header] == null ? '' : values[header]);
+      if (existing >= 0) sheet.getRange(existing + 2, 1, 1, row.length).setValues([row]);
+      else sheet.appendRow(row);
+    } finally {
+      lock.releaseLock();
+    }
+    return jsonOutput({ success: true });
+  } catch (error) {
+    return jsonOutput({ success: false, error: error.message || String(error) });
+  }
+}
+
+function getReviewsByProduct(spreadsheet) {
+  const sheet = spreadsheet.getSheetByName(REVIEW_SHEET_NAME);
+  if (!sheet || sheet.getLastRow() < 2) return {};
+  const rows = sheet.getDataRange().getDisplayValues();
+  const headers = rows.shift().map(header => String(header).trim());
+  const indexes = Object.fromEntries(headers.map((header, index) => [header, index]));
+  if (['product_id', 'rating', 'comment', 'created_at'].some(field => indexes[field] === undefined)) return {};
+  const result = {};
+  rows.forEach(row => {
+    const productId = row[indexes.product_id];
+    const rating = Number(row[indexes.rating]);
+    if (!productId || !Number.isInteger(rating) || rating < 1 || rating > 5) return;
+    if (!result[productId]) result[productId] = [];
+    result[productId].push({ rating, comment: row[indexes.comment], created_at: row[indexes.created_at] });
+  });
+  Object.values(result).forEach(reviews => reviews.reverse());
+  return result;
 }
 
 function findProduct(spreadsheet, productId) {

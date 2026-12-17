@@ -23,7 +23,7 @@ about stock.
   product name, description, brand, and SKU, sorting by price or name, and an
   in-stock filter.
 - **Product details:** Product image with fallback, description, price in TND,
-  brand/SKU, availability, and source URL.
+  brand/SKU, availability, and verified-customer reviews.
 - **Persistent favorites:** Customers can favorite products and revisit them in
   a dedicated screen. Favorites are saved locally on the device.
 - **Persistent shopping cart:** Add products, change quantities, remove items,
@@ -31,8 +31,8 @@ about stock.
   launches.
 - **Checkout and order capture:** Collects customer name, email, phone, and
   delivery address. The customer acknowledges how these details will be used.
-  Orders are sent to Apps Script and are recorded with a generated order ID and
-  `pending` status.
+  Orders use cash on delivery and are recorded with a generated order ID and
+  `pending` status. Customers can review purchased products after ordering.
 - **AI stock assistant:** In-app chat sends a message and session ID to an n8n
   production webhook and displays the assistant's reply. The session ID supports
   follow-up questions in the same chat session.
@@ -100,8 +100,7 @@ be summed across rows for a multi-product order.
   n8n credential in the client.
 - Order capture depends on deploying the matching Apps Script version. Missing
   order columns are appended automatically when an order is received.
-- Remote ratings and numeric stock counts are not currently fully represented
-  by the Flutter product model.
+- Numeric stock counts are not currently available in the catalog schema.
 - Some French strings in the source appear to have character-encoding issues;
   review the UI text before a public presentation or release.
 

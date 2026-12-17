@@ -5,12 +5,13 @@ class Product {
   final String category;
   final double price;
   final double? rating;
+  final int reviewCount;
+  final List<ProductReview> reviews;
   final int stock;
   final String? thumbnail;
   final String? sku;
   final String? brand;
   final String? availability;
-  final String? sourceUrl;
 
   const Product({
     required this.id,
@@ -19,12 +20,13 @@ class Product {
     required this.category,
     required this.price,
     this.rating,
+    this.reviewCount = 0,
+    this.reviews = const [],
     this.stock = 0,
     this.thumbnail,
     this.sku,
     this.brand,
     this.availability,
-    this.sourceUrl,
   });
 
   factory Product.fromJson(Map<String, dynamic> json) {
@@ -41,18 +43,31 @@ class Product {
       description: description,
       category: category,
       price: price,
+      rating: _parseDoubleOrNull(json['rating']),
+      reviewCount: _parseInt(json['review_count']),
+      reviews: (json['reviews'] is List ? json['reviews'] as List : const [])
+          .whereType<Map>()
+          .map((review) => ProductReview.fromJson(
+                review.map((key, value) => MapEntry(key.toString(), value)),
+              ))
+          .toList(growable: false),
       stock: _availabilityToStock(availability),
       thumbnail: _parseNullableText(json['image_url']),
       sku: _parseNullableText(json['sku']),
       brand: _parseNullableText(json['brand']),
       availability: availability.isEmpty ? null : availability,
-      sourceUrl: _parseNullableText(json['source_url']),
     );
   }
 
   bool get inStock =>
       availability == null ? stock > 0 : !_isUnavailable(availability!);
   String get formattedPrice => '${price.toStringAsFixed(2)} TND';
+
+  static double? _parseDoubleOrNull(dynamic value) {
+    if (value == null || value.toString().trim().isEmpty) return null;
+    final parsed = _parseDouble(value);
+    return parsed > 0 ? parsed : null;
+  }
 
   static int _parseInt(dynamic value) {
     if (value is int) return value;
@@ -124,4 +139,18 @@ class Product {
         normalized == 'false' ||
         normalized == 'no';
   }
+}
+
+class ProductReview {
+  final int rating;
+  final String comment;
+  final DateTime? createdAt;
+
+  const ProductReview({required this.rating, required this.comment, this.createdAt});
+
+  factory ProductReview.fromJson(Map<String, dynamic> json) => ProductReview(
+    rating: Product._parseInt(json['rating']).clamp(1, 5),
+    comment: json['comment']?.toString() ?? '',
+    createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
+  );
 }

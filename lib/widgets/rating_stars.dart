@@ -1,24 +1,22 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 class RatingStars extends StatelessWidget {
   final double? rating;
-  const RatingStars({super.key, required this.rating});
+  final int reviewCount;
+
+  const RatingStars({super.key, required this.rating, this.reviewCount = 0});
+
   @override
   Widget build(BuildContext context) {
-    final r = rating;
-    if (r == null) {
-      return const Text('pas encore noté');
-    }
+    final value = rating;
+    if (value == null) return const Text('Aucun avis');
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        for (var i = 0; i < 5; i++)
-          Icon(
-            i < r ? Icons.star : Icons.star_border,
-            color: Colors.amber,
-            size: 16,
-          ),
-        SizedBox(width: 4),
-        Text(r.toStringAsFixed(1)),
+        for (var index = 0; index < 5; index++)
+          Icon(index < value ? Icons.star : Icons.star_border, color: Colors.amber, size: 16),
+        const SizedBox(width: 4),
+        Text('${value.toStringAsFixed(1)} ($reviewCount)'),
       ],
     );
   }
