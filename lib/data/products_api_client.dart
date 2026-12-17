@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -35,10 +36,9 @@ class ProductsApiClient {
     }
 
     try {
-      final response = await httpClient.get(
-        uri,
-        headers: const {'Accept': 'application/json'},
-      );
+      final response = await httpClient
+          .get(uri, headers: const {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 20));
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw ProductsApiException(
@@ -74,6 +74,10 @@ class ProductsApiClient {
     } on http.ClientException {
       throw const ProductsApiException(
         'Impossible de contacter le serveur du catalogue.',
+      );
+    } on TimeoutException {
+      throw const ProductsApiException(
+        'Le serveur du catalogue met trop de temps a repondre. Reessayez.',
       );
     }
   }

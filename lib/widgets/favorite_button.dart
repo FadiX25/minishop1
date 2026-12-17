@@ -1,27 +1,36 @@
 import 'package:flutter/material.dart';
 
-class FavoriteButton extends StatefulWidget {
-  const FavoriteButton({super.key});
+import '../data/shopping_state.dart';
 
-  @override
-  State<FavoriteButton> createState() => _FavoriteButtonState();
-}
+class FavoriteButton extends StatelessWidget {
+  final int productId;
+  final bool compact;
 
-class _FavoriteButtonState extends State<FavoriteButton> {
-  bool isLiked = false;
+  const FavoriteButton({
+    super.key,
+    required this.productId,
+    this.compact = false,
+  });
+
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return IconButton(
-      onPressed: () {
-        setState(() {
-          isLiked = !isLiked;
-        });
+    final colors = Theme.of(context).colorScheme;
+    return AnimatedBuilder(
+      animation: favoritesStore,
+      builder: (context, _) {
+        final liked = favoritesStore.contains(productId);
+        return IconButton(
+          tooltip: liked ? 'Retirer des favoris' : 'Ajouter aux favoris',
+          visualDensity: compact
+              ? VisualDensity.compact
+              : VisualDensity.standard,
+          onPressed: () => favoritesStore.toggle(productId),
+          icon: Icon(
+            liked ? Icons.favorite : Icons.favorite_border_outlined,
+            color: liked ? colors.primary : colors.onSurfaceVariant,
+          ),
+        );
       },
-      icon: Icon(
-        isLiked ? Icons.favorite : Icons.favorite_border_outlined,
-        color: isLiked ? cs.primary : cs.onSurfaceVariant,
-      ),
     );
   }
 }

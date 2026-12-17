@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'customer_details_screen.dart';
+import '../data/shopping_state.dart';
 import '../models/product.dart';
 import '../widgets/product_image.dart';
 import '../widgets/rating_stars.dart';
@@ -36,7 +36,10 @@ class ProductDetailScreen extends StatelessWidget {
         ),
         actions: [
           ThemeModeButton(),
-          Padding(padding: EdgeInsets.only(right: 12), child: FavoriteButton()),
+          Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: FavoriteButton(productId: product.id),
+          ),
         ],
       ),
       body: LayoutBuilder(
@@ -201,15 +204,19 @@ class ProductDetailScreen extends StatelessWidget {
             width: double.infinity,
             child: FilledButton.icon(
               onPressed: product.inStock
-                  ? () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => CustomerDetailsScreen(product: product),
-                      ),
-                    )
+                  ? () async {
+                      await cartStore.add(product);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Ajoute au panier.')),
+                        );
+                      }
+                    }
                   : null,
-              icon: const Icon(Icons.shopping_bag_outlined),
-              label: Text(product.inStock ? 'Commander' : 'Rupture de stock'),
+              icon: const Icon(Icons.add_shopping_cart),
+              label: Text(
+                product.inStock ? 'Ajouter au panier' : 'Rupture de stock',
+              ),
             ),
           ),
         ),

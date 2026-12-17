@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../models/cart_item.dart';
 import '../models/customer_details.dart';
 
 class CustomerApiException implements Exception {
@@ -20,7 +22,10 @@ class CustomerApiClient {
   CustomerApiClient({required this.endpoint, http.Client? httpClient})
     : httpClient = httpClient ?? http.Client();
 
-  Future<void> saveCustomer(CustomerDetails customer) async {
+  Future<String> saveOrder({
+    required CustomerDetails customer,
+    required List<CartItem> items,
+  }) async {
     if (endpoint.trim().isEmpty) {
       throw const CustomerApiException(
         'Configurez CUSTOMER_API_URL pour enregistrer vos informations.',
@@ -35,21 +40,23 @@ class CustomerApiClient {
     }
 
     try {
-      var response = await httpClient.post(
-        uri,
-        headers: const {
-          'Accept': 'application/json',
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: customer.toFormFields(),
-      );
+      var response = await httpClient
+          .post(
+            uri,
+            headers: const {
+              'Accept': 'application/json',
+              'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: customer.toFormFields(items: items),
+          )
+          .timeout(const Duration(seconds: 25));
 
       if (response.statusCode == 302) {
         final location = response.headers['location'];
         final locationUri = location == null ? null : Uri.tryParse(location);
         if (locationUri == null) {
           throw const CustomerApiException(
-            'L’envoi a peut-être été accepté, mais la confirmation est introuvable. Vérifiez User Table avant de réessayer.',
+            'L’envoi a peut-être été accepté, mais la confirmation est introuvable. Vérifiez Order Table avant de réessayer.',
           );
         }
 
@@ -57,18 +64,17 @@ class CustomerApiClient {
         if (redirectUri.scheme != 'https' ||
             redirectUri.host != 'script.googleusercontent.com') {
           throw const CustomerApiException(
-            'Le serveur a renvoyé une redirection non reconnue. Vérifiez User Table avant de réessayer.',
+            'Le serveur a renvoyé une redirection non reconnue. Vérifiez Order Table avant de réessayer.',
           );
         }
-        response = await httpClient.get(
-          redirectUri,
-          headers: const {'Accept': 'application/json'},
-        );
+        response = await httpClient
+            .get(redirectUri, headers: const {'Accept': 'application/json'})
+            .timeout(const Duration(seconds: 25));
       }
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw CustomerApiException(
-          'Impossible de confirmer l’enregistrement (${response.statusCode}). Vérifiez User Table avant de réessayer.',
+          'Impossible de confirmer l’enregistrement (${response.statusCode}). Vérifiez Order Table avant de réessayer.',
         );
       }
 
@@ -92,13 +98,31 @@ class CustomerApiClient {
         final message = decoded is Map<String, dynamic>
             ? decoded['error']?.toString()
             : null;
+        final normalizedMessage = message?.toLowerCase() ?? '';
+        if (normalizedMessage.contains('action de commande inconnue') ||
+            normalizedMessage.contains('unknown order action')) {
+          throw const CustomerApiException(
+            'Le serveur Apps Script utilise un code different. Redepployez le code de ce projet sur le meme deploiement, ou configurez PRODUCTS_API_URL et CUSTOMER_API_URL avec la nouvelle URL /exec.',
+          );
+        }
         throw CustomerApiException(
           message ?? 'Le serveur n’a pas confirmé l’enregistrement.',
         );
       }
+      final orderId = decoded['order_id']?.toString();
+      if (orderId == null || orderId.isEmpty) {
+        throw const CustomerApiException(
+          'Order response did not include an order number. Check Order Table before retrying.',
+        );
+      }
+      return orderId;
     } on http.ClientException {
       throw const CustomerApiException(
         'Impossible de contacter le serveur de commande.',
+      );
+    } on TimeoutException {
+      throw const CustomerApiException(
+        'Order confirmation timed out. Check Order Table before retrying to avoid a duplicate order.',
       );
     }
   }

@@ -1,130 +1,173 @@
+const SPREADSHEET_ID = '1E7mFR9Xv-fSp5xJ8XO3K7RZhW397uK8KGhg93Fmqcuw';
+const PRODUCT_SHEET_NAME = 'Article Table ';
+const ORDER_SHEET_NAME = 'Order Table';
+const ORDER_HEADERS = [
+  'order_id',
+  'created_at',
+  'status',
+  'product_id',
+  'product_name',
+  'quantity',
+  'unit_price_tnd',
+  'total_price_tnd',
+  'email',
+  'first_name',
+  'last_name',
+  'phone_number',
+  'delivery_address'
+];
+
 function doGet() {
   const productFields = [
-    'id',
-    'name',
-    'description',
-    'price_tnd',
-    'category',
-    'image_url',
-    'sku',
-    'brand',
-    'availability',
-    'source_url'
+    'id', 'name', 'description', 'price_tnd', 'category', 'image_url',
+    'sku', 'brand', 'availability', 'source_url'
   ];
-  const ss = SpreadsheetApp.openById(
-    '1E7mFR9Xv-fSp5xJ8XO3K7RZhW397uK8KGhg93Fmqcuw'
-  );
-  const sheet = ss.getSheetByName('Article Table ');
-  if (!sheet) {
-    throw new Error('Sheet "Article Table " was not found.');
-  }
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const sheet = ss.getSheetByName(PRODUCT_SHEET_NAME);
+  if (!sheet) throw new Error(`Sheet "${PRODUCT_SHEET_NAME}" was not found.`);
 
   const rows = sheet.getDataRange().getValues();
-  const headers = rows.shift();
+  const headers = rows.shift() || [];
   const headerIndexes = Object.fromEntries(
     headers.map((header, index) => [String(header).trim(), index])
   );
-  const missingFields = productFields.filter(
-    field => headerIndexes[field] === undefined
-  );
-  if (missingFields.length > 0) {
-    throw new Error(`Missing product columns: ${missingFields.join(', ')}`);
-  }
-  const idIndex = headerIndexes.id;
+  const missingFields = productFields.filter(field => headerIndexes[field] === undefined);
+  if (missingFields.length) throw new Error(`Missing product columns: ${missingFields.join(', ')}`);
 
   const products = rows
-    .filter(row => row[idIndex] !== '' && row[idIndex] != null)
-    .map(row =>
-      Object.fromEntries(
-        productFields.map(field => [
-          field,
-          row[headerIndexes[field]] == null ? '' : row[headerIndexes[field]]
-        ])
-      )
-    );
-
-  return ContentService
-    .createTextOutput(JSON.stringify(products))
-    .setMimeType(ContentService.MimeType.JSON);
+    .filter(row => row[headerIndexes.id] !== '' && row[headerIndexes.id] != null)
+    .map(row => Object.fromEntries(productFields.map(field => [
+      field,
+      row[headerIndexes[field]] == null ? '' : row[headerIndexes[field]]
+    ])));
+  return jsonOutput(products);
 }
 
 function doPost(e) {
   try {
-    const customerFields = [
-      'email',
-      'first_name',
-      'last_name',
-      'phone_number',
-      'delivery_address'
-    ];
     const parameters = e && e.parameter ? e.parameter : {};
-    const missingFields = customerFields.filter(
-      field => !String(parameters[field] || '').trim()
-    );
-    if (missingFields.length > 0) {
-      throw new Error(`Missing customer fields: ${missingFields.join(', ')}`);
+    const required = ['email', 'first_name', 'last_name', 'phone_number', 'delivery_address', 'items'];
+    const missing = required.filter(field => !String(parameters[field] || '').trim());
+    if (missing.length) throw new Error(`Missing order fields: ${missing.join(', ')}`);
+
+    const email = clean(parameters.email);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('A valid email address is required.');
+    const firstName = clean(parameters.first_name);
+    const lastName = clean(parameters.last_name);
+    const phoneNumber = clean(parameters.phone_number);
+    const deliveryAddress = clean(parameters.delivery_address);
+    if (firstName.length > 80 || lastName.length > 80 || phoneNumber.length > 32 || deliveryAddress.length > 300) {
+      throw new Error('Customer details exceed the allowed field lengths.');
+    }
+    const requestedItems = JSON.parse(parameters.items);
+    if (!Array.isArray(requestedItems) || requestedItems.length < 1 || requestedItems.length > 30) {
+      throw new Error('An order must contain between 1 and 30 products.');
     }
 
-    const email = String(parameters.email).trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-      throw new Error('A valid email address is required.');
-    }
-
-    const spreadsheet = SpreadsheetApp.openById(
-      '1E7mFR9Xv-fSp5xJ8XO3K7RZhW397uK8KGhg93Fmqcuw'
-    );
-    const userSheets = spreadsheet.getSheets().filter(
-      candidate =>
-        candidate
-          .getName()
-          .trim()
-          .replace(/\s+/g, ' ')
-          .toLowerCase() === 'user table'
-    );
-    if (userSheets.length !== 1) {
-      const error = userSheets.length === 0
-        ? 'Sheet "User Table" was not found.'
-        : 'More than one sheet matches "User Table".';
-      throw new Error(error);
-    }
-    const sheet = userSheets[0];
-
-    const lastColumn = sheet.getLastColumn();
-    if (lastColumn === 0) {
-      throw new Error('The "User Table" sheet must contain a header row.');
-    }
-    const headers = sheet
-      .getRange(1, 1, 1, lastColumn)
-      .getValues()[0]
-      .map(header => String(header).trim());
-    const missingHeaders = customerFields.filter(
-      field => !headers.includes(field)
-    );
-    if (missingHeaders.length > 0) {
-      throw new Error(`Missing customer columns: ${missingHeaders.join(', ')}`);
-    }
-
-    const values = {
-      email,
-      first_name: String(parameters.first_name).trim(),
-      last_name: String(parameters.last_name).trim(),
-      phone_number: String(parameters.phone_number).trim(),
-      delivery_address: String(parameters.delivery_address).trim()
-    };
-    const row = headers.map(field => {
-      const value = values[field] || '';
-      return /^[=+\-@]/.test(value) ? `'${value}` : value;
+    const spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const orderItems = requestedItems.map(item => {
+      const productId = clean(item && item.product_id);
+      const quantity = Number(item && item.quantity);
+      if (!productId || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+        throw new Error('Every product needs a valid ID and a quantity between 1 and 99.');
+      }
+      const product = findProduct(spreadsheet, productId);
+      if (!product) throw new Error(`Product ${productId} is no longer in the catalog.`);
+      if (isUnavailable(product.availability)) throw new Error(`${product.name} is currently unavailable.`);
+      const unitPrice = Number(String(product.price_tnd).replace(',', '.'));
+      if (!Number.isFinite(unitPrice) || unitPrice < 0) throw new Error(`The price for ${product.name} is invalid.`);
+      const displayedPrice = Number(String(item.unit_price_tnd).replace(',', '.'));
+      if (!Number.isFinite(displayedPrice) || Math.abs(displayedPrice - unitPrice) > 0.01) {
+        throw new Error(`The price for ${product.name} changed. Refresh the catalog and review your cart.`);
+      }
+      return { product, quantity, unitPrice };
     });
-    sheet.appendRow(row);
+    const orderTotal = Math.round(orderItems.reduce(
+      (sum, item) => sum + item.unitPrice * item.quantity, 0
+    ) * 100) / 100;
 
-    return ContentService
-      .createTextOutput(JSON.stringify({ success: true }))
-      .setMimeType(ContentService.MimeType.JSON);
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      let sheet = spreadsheet.getSheetByName(ORDER_SHEET_NAME);
+      if (!sheet) sheet = spreadsheet.insertSheet(ORDER_SHEET_NAME);
+      if (sheet.getLastRow() === 0) sheet.appendRow(ORDER_HEADERS);
+      else ensureOrderHeaders(sheet);
+
+      const orderId = Utilities.getUuid();
+      const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]
+        .map(header => String(header).trim());
+      const createdAt = new Date();
+      const rows = orderItems.map(({ product, quantity, unitPrice }) => {
+        const values = {
+          order_id: orderId,
+          created_at: createdAt,
+          status: 'pending',
+          product_id: product.id,
+          product_name: product.name,
+          quantity,
+          unit_price_tnd: unitPrice,
+          total_price_tnd: orderTotal,
+          email,
+          first_name: firstName,
+          last_name: lastName,
+          phone_number: phoneNumber,
+          delivery_address: deliveryAddress
+        };
+        return headers.map(header => safeCell(values[header] == null ? '' : values[header]));
+      });
+      sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, headers.length).setValues(rows);
+      return jsonOutput({ success: true, order_id: orderId });
+    } finally {
+      lock.releaseLock();
+    }
   } catch (error) {
-    return ContentService
-      .createTextOutput(
-        JSON.stringify({ success: false, error: error.message || String(error) })
-      )
-      .setMimeType(ContentService.MimeType.JSON);
+    return jsonOutput({ success: false, error: error.message || String(error) });
   }
+}
+
+function findProduct(spreadsheet, productId) {
+  const sheet = spreadsheet.getSheetByName(PRODUCT_SHEET_NAME);
+  if (!sheet) throw new Error(`Sheet "${PRODUCT_SHEET_NAME}" was not found.`);
+  const rows = sheet.getDataRange().getValues();
+  const headers = (rows.shift() || []).map(header => String(header).trim());
+  const indexes = Object.fromEntries(headers.map((header, index) => [header, index]));
+  for (const field of ['id', 'name', 'price_tnd', 'availability']) {
+    if (indexes[field] === undefined) throw new Error(`Missing product column: ${field}`);
+  }
+  const row = rows.find(candidate => String(candidate[indexes.id]).trim() === productId);
+  if (!row) return null;
+  return {
+    id: row[indexes.id],
+    name: row[indexes.name],
+    price_tnd: row[indexes.price_tnd],
+    availability: row[indexes.availability]
+  };
+}
+
+function ensureOrderHeaders(sheet) {
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]
+    .map(header => String(header).trim());
+  const missing = ORDER_HEADERS.filter(header => !headers.includes(header));
+  if (missing.length) {
+    throw new Error(`Order Table is missing columns: ${missing.join(', ')}. Add these headers to row 1.`);
+  }
+}
+
+function isUnavailable(value) {
+  return ['unavailable', 'not available', 'out of stock', 'sold out', 'rupture', 'rupture de stock', '0', 'false', 'no']
+    .includes(String(value).trim().toLowerCase());
+}
+
+function clean(value) {
+  return String(value == null ? '' : value).trim();
+}
+
+function safeCell(value) {
+  return typeof value === 'string' && /^[=+\-@]/.test(value) ? `'${value}` : value;
+}
+
+function jsonOutput(value) {
+  return ContentService.createTextOutput(JSON.stringify(value))
+    .setMimeType(ContentService.MimeType.JSON);
 }

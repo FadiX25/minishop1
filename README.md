@@ -25,21 +25,30 @@ access Google Sheets directly and does not contain Google credentials.
 2. Open the spreadsheet and choose **Extensions → Apps Script**.
 3. Paste the code into the Apps Script editor, replacing the starter code, and
    save the project.
-4. Choose **Deploy → New deployment**.
+4. For the first release, choose **Deploy → New deployment**. To update an
+   existing release, open **Deploy → Manage deployments**, edit its web app,
+   choose **New version**, and keep the existing `/exec` URL.
 5. Click the gear icon, select **Web app**, and set **Execute as** to **Me**.
-6. Set **Who has access** to **Anyone** so the catalog can be read and customer
-   information can be submitted without Google credentials. The `User Table`
-   tab must have these column headers in its first row:
-   `email`, `first_name`, `last_name`, `phone_number`, `delivery_address`.
-   The GET response publishes only its explicit product-field allowlist from
-   `Article Table ` and never includes customer data.
+6. Set **Who has access** to **Anyone** so the catalog can be read and orders
+   can be submitted without Google credentials. The GET response publishes
+   only its explicit product-field allowlist from `Article Table ` and never
+   includes order or customer data. On the first order, the script creates an
+   `Order Table` tab with headers for the order ID, timestamp, status, product,
+   quantity, unit price, order total, and customer contact and delivery details.
+   Each product in a cart is saved as one row; rows for the same order share an
+   order ID. `total_price_tnd` contains the full order total on each row. If the
+   tab already exists, its first row must include the headers in
+   `google_apps_script/Code.gs` (`ORDER_HEADERS`). Restrict access to this tab
+   because it contains personal information. Orders are recorded as `pending`;
+   this app does not collect payment or reduce inventory quantities.
 7. Click **Deploy**, authorize the script when prompted, then copy the web app
    URL ending in `/exec`.
 8. The deployed URL can be set as the app's default in
-   `lib/config/app_config.dart`, or overridden when launching:
+   `lib/config/app_config.dart`, or overridden when launching. If you created
+   a new deployment URL, pass it for both catalog and checkout:
 
    ```powershell
-   flutter run --dart-define="PRODUCTS_API_URL=https://script.google.com/macros/s/DEPLOYMENT_ID/exec"
+   flutter run --dart-define="PRODUCTS_API_URL=https://script.google.com/macros/s/DEPLOYMENT_ID/exec" --dart-define="CUSTOMER_API_URL=https://script.google.com/macros/s/DEPLOYMENT_ID/exec"
    ```
 
 Replace the example URL with the one from your deployment if overriding the
@@ -57,6 +66,11 @@ Script after changing `Code.gs`: open **Deploy → Manage deployments**, edit th
 existing web app deployment, choose **New version**, and click **Deploy**. This
 updates the existing `/exec` URL used by the app. Creating a separate deployment
 creates a different URL that must be configured in the app.
+
+The current checkout sends a cart as an `items` JSON field with the displayed
+unit prices. The script rejects carts if catalog prices changed. Redeploy the
+updated `Code.gs` as a new version before using cart checkout; older deployments
+accept the previous single-product request format.
 
 ## Android release signing
 

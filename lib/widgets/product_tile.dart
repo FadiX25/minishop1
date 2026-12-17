@@ -8,11 +8,7 @@ import 'favorite_button.dart';
 class ProductTitle extends StatelessWidget {
   final Product product;
   final VoidCallback onTap;
-  const ProductTitle({
-    super.key,
-    required this.product,
-    required this.onTap,
-  });
+  const ProductTitle({super.key, required this.product, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +55,10 @@ class ProductTitle extends StatelessWidget {
                             color: cs.surfaceContainer,
                             shape: BoxShape.circle,
                           ),
-                          child: FavoriteButton(),
+                          child: FavoriteButton(
+                            productId: product.id,
+                            compact: true,
+                          ),
                         ),
                       ),
                     ],

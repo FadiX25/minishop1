@@ -9,6 +9,7 @@ import 'package:minishop1/config/app_config.dart';
 import 'package:minishop1/data/customer_api_client.dart';
 import 'package:minishop1/models/customer_details.dart';
 import 'package:minishop1/data/products_repository.dart';
+import 'package:minishop1/models/cart_item.dart';
 import 'package:minishop1/models/product.dart';
 import 'package:minishop1/screens/customer_details_screen.dart';
 import 'package:minishop1/screens/home_screen.dart';
@@ -21,6 +22,18 @@ class FakeProductsRepository implements ProductsRepository {
   @override
   Future<List<Product>> fetchProducts() async => products;
 }
+
+CartItem sampleCartItem() => const CartItem(
+  product: Product(
+    id: 1,
+    title: 'Test product',
+    description: '',
+    category: 'test',
+    price: 10,
+    stock: 1,
+  ),
+  quantity: 2,
+);
 
 void main() {
   testWidgets('Home screen labels its local demo catalog', (
@@ -87,9 +100,15 @@ void main() {
       stock: 1,
     );
     await tester.pumpWidget(
-      MaterialApp(home: CustomerDetailsScreen(product: product)),
+      MaterialApp(
+        home: CustomerDetailsScreen(
+          items: [CartItem(product: product, quantity: 1)],
+        ),
+      ),
     );
 
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pump();
     await tester.tap(find.text('Envoyer mes informations'));
     await tester.pumpAndSettle();
 
@@ -115,21 +134,25 @@ void main() {
 
       getCount++;
       expect(request.method, 'GET');
-      return http.Response(jsonEncode({'success': true}), 200);
+      return http.Response(
+        jsonEncode({'success': true, 'order_id': 'order-123'}),
+        200,
+      );
     });
     final api = CustomerApiClient(
       endpoint: 'https://example.com/exec',
       httpClient: client,
     );
 
-    await api.saveCustomer(
-      const CustomerDetails(
+    await api.saveOrder(
+      customer: const CustomerDetails(
         email: 'alex@example.com',
         firstName: 'Alex',
         lastName: 'Smith',
         phoneNumber: '+21612345678',
         deliveryAddress: '1 Main Street',
       ),
+      items: [sampleCartItem()],
     );
 
     expect(submittedFields, {
@@ -138,6 +161,7 @@ void main() {
       'last_name': 'Smith',
       'phone_number': '+21612345678',
       'delivery_address': '1 Main Street',
+      'items': '[{"product_id":1,"quantity":2,"unit_price_tnd":10.0}]',
     });
     expect(postCount, 1);
     expect(getCount, 1);
@@ -160,14 +184,15 @@ void main() {
     );
 
     await expectLater(
-      api.saveCustomer(
-        const CustomerDetails(
+      api.saveOrder(
+        customer: const CustomerDetails(
           email: 'alex@example.com',
           firstName: 'Alex',
           lastName: 'Smith',
           phoneNumber: '+21612345678',
           deliveryAddress: '1 Main Street',
         ),
+        items: [sampleCartItem()],
       ),
       throwsA(
         isA<CustomerApiException>().having(
@@ -192,14 +217,15 @@ void main() {
     );
 
     await expectLater(
-      api.saveCustomer(
-        const CustomerDetails(
+      api.saveOrder(
+        customer: const CustomerDetails(
           email: 'alex@example.com',
           firstName: 'Alex',
           lastName: 'Smith',
           phoneNumber: '+21612345678',
           deliveryAddress: '1 Main Street',
         ),
+        items: [sampleCartItem()],
       ),
       throwsA(
         isA<CustomerApiException>().having(
@@ -222,14 +248,15 @@ void main() {
     );
 
     await expectLater(
-      api.saveCustomer(
-        const CustomerDetails(
+      api.saveOrder(
+        customer: const CustomerDetails(
           email: 'alex@example.com',
           firstName: 'Alex',
           lastName: 'Smith',
           phoneNumber: '+21612345678',
           deliveryAddress: '1 Main Street',
         ),
+        items: [sampleCartItem()],
       ),
       throwsA(
         isA<CustomerApiException>().having(

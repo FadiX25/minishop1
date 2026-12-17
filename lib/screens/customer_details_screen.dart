@@ -2,18 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../config/app_config.dart';
 import '../data/customer_api_client.dart';
+import '../data/shopping_state.dart';
+import '../models/cart_item.dart';
 import '../models/customer_details.dart';
-import '../models/product.dart';
 
 class CustomerDetailsScreen extends StatefulWidget {
-  final Product product;
+  final List<CartItem> items;
   final CustomerApiClient? apiClient;
 
-  const CustomerDetailsScreen({
-    super.key,
-    required this.product,
-    this.apiClient,
-  });
+  const CustomerDetailsScreen({super.key, required this.items, this.apiClient});
 
   @override
   State<CustomerDetailsScreen> createState() => _CustomerDetailsScreenState();
@@ -28,6 +25,8 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
   final _addressController = TextEditingController();
   bool _isSubmitting = false;
   bool _isSubmitted = false;
+  bool _privacyAccepted = false;
+  String? _orderId;
 
   CustomerApiClient get _apiClient =>
       widget.apiClient ?? CustomerApiClient(endpoint: AppConfig.customerApiUrl);
@@ -47,16 +46,28 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
 
     setState(() => _isSubmitting = true);
     try {
-      await _apiClient.saveCustomer(
-        CustomerDetails(
+      final orderId = await _apiClient.saveOrder(
+        customer: CustomerDetails(
           email: _emailController.text.trim(),
           firstName: _firstNameController.text.trim(),
           lastName: _lastNameController.text.trim(),
           phoneNumber: _phoneController.text.trim(),
           deliveryAddress: _addressController.text.trim(),
         ),
+        items: widget.items,
       );
-      if (mounted) setState(() => _isSubmitted = true);
+      try {
+        await cartStore.clear();
+      } catch (_) {
+        // The order is already saved; do not treat a local cart cleanup failure
+        // as a failed order and invite the customer to submit it again.
+      }
+      if (mounted) {
+        setState(() {
+          _orderId = orderId;
+          _isSubmitted = true;
+        });
+      }
     } on CustomerApiException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -79,6 +90,16 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
         : 'Saisissez une adresse e-mail valide.';
   }
 
+  String? _validatePhone(String? value) {
+    final requiredError = _required(value);
+    if (requiredError != null) return requiredError;
+    final text = value!.trim();
+    final digits = text.replaceAll(RegExp(r'\D'), '');
+    return RegExp(r'^[+0-9(). -]{7,32}$').hasMatch(text) && digits.length >= 7
+        ? null
+        : 'Saisissez un numero de telephone valide.';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -97,13 +118,18 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            for (final item in widget.items) ...[
+              Text(
+                '${item.quantity} x ${item.product.title}',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+            ],
             Text(
-              widget.product.title,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              widget.product.formattedPrice,
+              'Total : ${widget.items.fold<double>(0, (sum, item) => sum + item.product.price * item.quantity).toStringAsFixed(2)} TND',
               style: const TextStyle(
                 color: Color(0xFF5B5FEF),
                 fontSize: 18,
@@ -119,6 +145,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
             TextFormField(
               controller: _emailController,
               decoration: const InputDecoration(labelText: 'E-mail'),
+              maxLength: 254,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               validator: _validateEmail,
@@ -127,6 +154,8 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
             TextFormField(
               controller: _firstNameController,
               decoration: const InputDecoration(labelText: 'Prénom'),
+              maxLength: 80,
+              textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
               validator: _required,
             ),
@@ -134,6 +163,8 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
             TextFormField(
               controller: _lastNameController,
               decoration: const InputDecoration(labelText: 'Nom'),
+              maxLength: 80,
+              textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
               validator: _required,
             ),
@@ -141,9 +172,10 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
             TextFormField(
               controller: _phoneController,
               decoration: const InputDecoration(labelText: 'Téléphone'),
+              maxLength: 32,
               keyboardType: TextInputType.phone,
               textInputAction: TextInputAction.next,
-              validator: _required,
+              validator: _validatePhone,
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -154,12 +186,27 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
               ),
               minLines: 2,
               maxLines: 3,
+              maxLength: 300,
+              textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
               validator: _required,
             ),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _privacyAccepted,
+              onChanged: (value) =>
+                  setState(() => _privacyAccepted = value ?? false),
+              title: const Text(
+                'J autorise la boutique a utiliser ces informations pour traiter et suivre cette commande.',
+              ),
+              subtitle: const Text(
+                'Les details seront enregistres dans le tableau de la boutique. Ne saisissez pas de donnees bancaires ici.',
+              ),
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
             const SizedBox(height: 20),
             FilledButton(
-              onPressed: _isSubmitting ? null : _submit,
+              onPressed: _isSubmitting || !_privacyAccepted ? null : _submit,
               child: _isSubmitting
                   ? const SizedBox(
                       height: 20,
@@ -195,6 +242,10 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
             ),
+            if (_orderId != null) ...[
+              const SizedBox(height: 8),
+              SelectableText('Order number: $_orderId'),
+            ],
             const SizedBox(height: 8),
             const Text(
               'La boutique pourra vous contacter pour finaliser votre commande.',

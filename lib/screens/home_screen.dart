@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../config/app_config.dart';
+import '../data/shopping_state.dart';
 import '../screens/product_details_screen.dart';
+import '../screens/favorites_screen.dart';
+import '../screens/cart_screen.dart';
 import '../utils/catalog_utils.dart';
 import '../data/products_api_client.dart';
 import '../data/products_data.dart';
@@ -22,6 +25,8 @@ class _HomeScreenState extends State<HomeScreen> {
   ColorScheme get cs => Theme.of(context).colorScheme;
   String? selectedCategory;
   String searchQuery = '';
+  String sortOrder = 'Recommande';
+  bool inStockOnly = false;
   bool get _usesDemoCatalog =>
       widget.repository == null && !AppConfig.hasProductsApiUrl;
   late ProductsRepository _repository;
@@ -58,9 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
         showCheckmark: false,
         selectedColor: cs.primary,
         backgroundColor: cs.surfaceContainer,
-        side: BorderSide(
-          color: isSelected ? cs.primary : cs.outlineVariant,
-        ),
+        side: BorderSide(color: isSelected ? cs.primary : cs.outlineVariant),
         labelStyle: TextStyle(
           color: isSelected ? cs.onPrimary : cs.onSurface,
           fontWeight: FontWeight.w700,
@@ -95,11 +98,37 @@ class _HomeScreenState extends State<HomeScreen> {
           if (searchQuery.isNotEmpty) {
             visibles = visibles
                 .where(
-                  (product) => product.title.toLowerCase().contains(
-                    searchQuery.toLowerCase(),
-                  ),
+                  (product) =>
+                      [
+                        product.title,
+                        product.description,
+                        product.brand ?? '',
+                        product.sku ?? '',
+                      ].any(
+                        (field) => field.toLowerCase().contains(
+                          searchQuery.toLowerCase(),
+                        ),
+                      ),
                 )
                 .toList();
+          }
+          if (inStockOnly) {
+            visibles = visibles.where((product) => product.inStock).toList();
+          }
+          visibles = List<Product>.of(visibles);
+          switch (sortOrder) {
+            case 'Prix croissant':
+              visibles.sort((a, b) => a.price.compareTo(b.price));
+              break;
+            case 'Prix decroissant':
+              visibles.sort((a, b) => b.price.compareTo(a.price));
+              break;
+            case 'Nom':
+              visibles.sort(
+                (a, b) =>
+                    a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+              );
+              break;
           }
 
           return CustomScrollView(
@@ -251,19 +280,33 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     const ThemeModeButton(),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 4),
                     IconButton.filledTonal(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'La fonctionnalité panier n’est pas encore disponible.',
-                            ),
-                          ),
-                        );
-                      },
+                      tooltip: 'Favoris',
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => FavoritesScreen(products: catalog),
+                        ),
+                      ),
+                      icon: const Icon(Icons.favorite_border),
+                    ),
+                    IconButton.filledTonal(
                       tooltip: 'Panier',
-                      icon: const Icon(Icons.shopping_bag_outlined),
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => CartScreen(catalog: catalog),
+                        ),
+                      ),
+                      icon: AnimatedBuilder(
+                        animation: cartStore,
+                        builder: (context, _) => Badge(
+                          isLabelVisible: cartStore.itemCount > 0,
+                          label: Text(cartStore.itemCount.toString()),
+                          child: const Icon(Icons.shopping_bag_outlined),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -298,6 +341,39 @@ class _HomeScreenState extends State<HomeScreen> {
                         _chip(_categoryLabel(cat), cat),
                     ],
                   ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  children: [
+                    DropdownButton<String>(
+                      value: sortOrder,
+                      onChanged: (value) =>
+                          setState(() => sortOrder = value ?? 'Recommande'),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'Recommande',
+                          child: Text('Recommande'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'Prix croissant',
+                          child: Text('Prix croissant'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'Prix decroissant',
+                          child: Text('Prix decroissant'),
+                        ),
+                        DropdownMenuItem(value: 'Nom', child: Text('Nom')),
+                      ],
+                    ),
+                    FilterChip(
+                      label: const Text('En stock'),
+                      selected: inStockOnly,
+                      onSelected: (value) =>
+                          setState(() => inStockOnly = value),
+                    ),
+                  ],
                 ),
               ],
             ],

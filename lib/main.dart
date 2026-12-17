@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 
+import 'data/shopping_state.dart';
 import 'screens/home_screen.dart';
 import 'theme/app_theme.dart';
 
-void main() => runApp(const MyApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Future.wait([favoritesStore.load(), cartStore.load()]);
+  runApp(const MyApp());
+}
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
