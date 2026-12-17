@@ -6,6 +6,7 @@ import '../screens/product_details_screen.dart';
 import '../screens/favorites_screen.dart';
 import '../screens/cart_screen.dart';
 import '../screens/stock_chat_screen.dart';
+import '../screens/order_status_screen.dart';
 import '../utils/catalog_utils.dart';
 import '../data/products_api_client.dart';
 import '../data/products_data.dart';
@@ -328,6 +329,37 @@ class _HomeScreenState extends State<HomeScreen> {
                           onPressed: () => setState(() => searchQuery = ''),
                           icon: Icon(Icons.close_rounded),
                         ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Material(
+                color: cs.primaryContainer,
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const OrderStatusScreen()),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        Icon(Icons.local_shipping_outlined, color: cs.onPrimaryContainer),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Suivre ma commande',
+                            style: TextStyle(
+                              color: cs.onPrimaryContainer,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        Icon(Icons.arrow_forward_ios, size: 16, color: cs.onPrimaryContainer),
+                      ],
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 12),

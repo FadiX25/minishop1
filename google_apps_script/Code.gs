@@ -82,6 +82,7 @@ function doPost(e) {
   try {
     const parameters = e && e.parameter ? e.parameter : {};
     if (clean(parameters.action) === 'create_review') return createReview(parameters);
+    if (clean(parameters.action) === 'get_order_status') return getOrderStatus(parameters);
     const required = ['email', 'first_name', 'last_name', 'phone_number', 'delivery_address', 'items', 'request_id', 'payment_method'];
     const missing = required.filter(field => !String(parameters[field] || '').trim());
     if (missing.length) throw new Error(`Missing order fields: ${missing.join(', ')}`);
@@ -188,6 +189,59 @@ function doPost(e) {
     } finally {
       lock.releaseLock();
     }
+  } catch (error) {
+    return jsonOutput({ success: false, error: error.message || String(error) });
+  }
+}
+
+function getOrderStatus(parameters) {
+  try {
+    const contact = clean(parameters.contact);
+    const email = contact.toLowerCase();
+    const isEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
+    const digits = contact.replace(/\D/g, '');
+    if (!isEmail && (!/^[+0-9(). -]{7,32}$/.test(contact) || digits.length < 7 || digits.length > 15)) {
+      throw new Error('Saisissez une adresse e-mail ou un numéro de téléphone valide.');
+    }
+    const phone = isEmail ? '' : normalizePhone(contact);
+
+    const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ORDER_SHEET_NAME);
+    if (!sheet || sheet.getLastRow() < 2) throw new Error('Aucune commande trouvée pour ces coordonnées.');
+    const rows = sheet.getDataRange().getDisplayValues();
+    const headers = rows.shift().map(header => String(header).trim());
+    const indexes = Object.fromEntries(headers.map((header, index) => [header, index]));
+    for (const field of ['order_id', 'email', 'phone_number', 'status', 'product_name', 'quantity', 'total_price_tnd', 'created_at']) {
+      if (indexes[field] === undefined) throw new Error(`Order Table is missing ${field}.`);
+    }
+
+    const matched = rows.filter(row => isEmail
+      ? row[indexes.email].trim().toLowerCase() === email
+      : normalizePhone(row[indexes.phone_number]) === phone
+    );
+    const grouped = {};
+    matched.forEach(row => {
+      const orderId = row[indexes.order_id].trim();
+      if (!orderId) return;
+      if (!grouped[orderId]) {
+        grouped[orderId] = {
+          status: row[indexes.status] || 'pending',
+          created_at: row[indexes.created_at],
+          total_price_tnd: row[indexes.total_price_tnd],
+          items: []
+        };
+      }
+      grouped[orderId].status = row[indexes.status] || grouped[orderId].status;
+      grouped[orderId].items.push({
+        name: row[indexes.product_name],
+        quantity: row[indexes.quantity]
+      });
+    });
+    const orders = Object.keys(grouped).reverse().slice(0, 10).map(orderId => grouped[orderId]);
+    if (!orders.length) throw new Error('Aucune commande trouvée pour ces coordonnées.');
+    return jsonOutput({
+      success: true,
+      orders
+    });
   } catch (error) {
     return jsonOutput({ success: false, error: error.message || String(error) });
   }
@@ -320,6 +374,11 @@ function isUnavailable(value) {
 
 function clean(value) {
   return String(value == null ? '' : value).trim();
+}
+
+function normalizePhone(value) {
+  const digits = clean(value).replace(/\D/g, '');
+  return digits.startsWith('216') && digits.length === 11 ? digits.slice(3) : digits;
 }
 
 function roundMoney(value) {

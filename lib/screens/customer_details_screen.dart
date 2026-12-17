@@ -262,10 +262,6 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
           const Icon(Icons.check_circle_outline_rounded, color: Color(0xFF168447), size: 56),
           const SizedBox(height: 16),
           const Text('Vos informations ont ete envoyees.', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-          if (_orderId != null) ...[
-            const SizedBox(height: 8),
-            SelectableText('Order number: $_orderId', textAlign: TextAlign.center),
-          ],
           const SizedBox(height: 8),
           const Text(
             'La boutique pourra vous contacter pour finaliser votre commande. Donnez votre avis sur vos articles :',

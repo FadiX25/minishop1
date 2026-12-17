@@ -1,24 +1,25 @@
 # TeckNo
 
-TeckNo is a mobile shopping app for Android and iOS. Mobile builds are the
-supported targets; desktop and web platform folders are retained only as
-Flutter scaffolding.
+TeckNo is a student shopping app for Android and iOS. Customers can browse
+products, search and filter the catalog, save favorites, manage a cart, place
+cash-on-delivery orders in TND, check order status, and leave a review after
+ordering. Google Sheets and an Apps Script web app store the catalog, orders,
+and reviews. An optional n8n assistant answers product and stock questions.
+Desktop and web platform folders are retained only as Flutter scaffolding.
 
-A new Flutter project.
+## Run the mobile app
 
-## Getting Started
+Install Flutter and Android Studio, connect an Android device or start an
+emulator, then run:
 
-This project is a starting point for a Flutter application.
+```powershell
+flutter pub get
+flutter devices
+.\run_mobile.bat -d emulator-5554
+```
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+The private JSON file is optional when the stock assistant is not configured.
+See the sections below for Apps Script and assistant setup.
 
 ## Google Sheets product catalog
 
@@ -43,7 +44,10 @@ access Google Sheets directly and does not contain Google credentials.
    order ID. `total_price_tnd` contains the full order total on each row. If the
    tab already exists, its first row must include its current columns; the script
    appends any new order columns automatically. Restrict access to this tab because it contains
-   personal information. Orders are recorded as pending; stock quantities are
+   personal information. Orders are recorded as pending. To update progress,
+   update the `status` cells on all rows for an order to `confirmed`,
+   `processing`, `shipped`, `delivered`, or `cancelled`; customers can look up
+   orders with the checkout email or phone number. Stock quantities are
    not decremented because the catalog schema provides availability, not a
    numeric inventory count.
 7. Click **Deploy**, authorize the script when prompted, then copy the web app
@@ -65,7 +69,9 @@ the app directly with:
    ```
 
 Without a configured URL, the app shows the bundled demo catalog with a notice.
-The same deployment handles customer submissions. To use a separate deployment,
+The same deployment handles customer submissions, review submission, and order
+status lookup. Redeploy the updated `Code.gs` as a new version to enable order
+tracking in the app. To use a separate deployment,
 set `CUSTOMER_API_URL` to its `/exec` URL. Deploy a new version of the Apps
 Script after changing `Code.gs`: open **Deploy → Manage deployments**, edit the
 existing web app deployment, choose **New version**, and click **Deploy**. This
@@ -102,9 +108,12 @@ Connect an Android phone or start an Android emulator, then use **Run and Debug
 terminal, use:
 
 ```powershell
-flutter devices
-flutter run --dart-define-from-file=stock_agent.private.json
+.\run_mobile.bat -d emulator-5554
 ```
+
+Replace `emulator-5554` with the Android device ID shown by `flutter devices`.
+Fully stop and relaunch after changing the key because Dart defines are
+embedded at build time.
 
 Create an Android release package with:
 

@@ -38,7 +38,7 @@ class StockAgentService {
     }
     if (apiKey.trim().isEmpty) {
       throw const StockAgentException(
-        'Configurez STOCK_AGENT_API_KEY pour activer l assistant stock.',
+        'La clé de l’assistant manque pour ce lancement. Dans VS Code, choisissez TeckNo (Mobile), ou relancez avec .\\run_mobile.ps1.',
       );
     }
 
@@ -182,7 +182,7 @@ class _StockChatScreenState extends State<StockChatScreen> {
                         child: Text(
                           AppConfig.hasStockAgentConfig
                               ? 'Posez une question sur les produits et leur disponibilite.'
-                              : 'L assistant stock doit etre configure avant utilisation.',
+                              : 'La clé de l’assistant manque pour ce lancement. Relancez avec le profil TeckNo (Mobile) ou .\\run_mobile.ps1.',
                           textAlign: TextAlign.center,
                           style: TextStyle(color: colors.onSurfaceVariant),
                         ),

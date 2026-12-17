@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../models/cart_item.dart';
 import '../models/customer_details.dart';
+import '../models/order_status.dart';
 
 class CustomerApiException implements Exception {
   final String message;
@@ -126,6 +127,68 @@ class CustomerApiClient {
       throw const CustomerApiException(
         'Order confirmation timed out. Check Order Table before retrying to avoid a duplicate order.',
       );
+    }
+  }
+
+  Future<List<OrderStatus>> lookupOrders({required String contact}) async {
+    final uri = Uri.tryParse(endpoint);
+    if (uri == null || uri.scheme != 'https' || !uri.hasAuthority) {
+      throw const CustomerApiException('Configurez une URL HTTPS valide.');
+    }
+    try {
+      var response = await httpClient
+          .post(
+            uri,
+            headers: const {
+              'Accept': 'application/json',
+              'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: {
+              'action': 'get_order_status',
+              'contact': contact.trim(),
+            },
+          )
+          .timeout(const Duration(seconds: 25));
+
+      if (response.statusCode == 302) {
+        final location = response.headers['location'];
+        final redirect = location == null ? null : uri.resolve(location);
+        if (redirect == null ||
+            redirect.scheme != 'https' ||
+            redirect.host != 'script.googleusercontent.com') {
+          throw const CustomerApiException('La confirmation de commande est introuvable.');
+        }
+        response = await httpClient
+            .get(redirect, headers: const {'Accept': 'application/json'})
+            .timeout(const Duration(seconds: 25));
+      }
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw CustomerApiException('Impossible de consulter la commande (${response.statusCode}).');
+      }
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic> || decoded['success'] != true) {
+        throw CustomerApiException(
+          decoded is Map<String, dynamic>
+              ? decoded['error']?.toString() ?? 'Aucune commande trouvée.'
+              : 'Réponse invalide du serveur de commande.',
+        );
+      }
+      final rawOrders = decoded['orders'];
+      if (rawOrders is! List) {
+        throw const CustomerApiException('Réponse invalide du serveur de commande.');
+      }
+      return rawOrders
+          .whereType<Map>()
+          .map((order) => OrderStatus.fromJson(
+                order.map((key, value) => MapEntry(key.toString(), value)),
+              ))
+          .toList();
+    } on http.ClientException {
+      throw const CustomerApiException('Impossible de contacter le serveur de commande.');
+    } on TimeoutException {
+      throw const CustomerApiException('Le serveur met trop de temps à répondre. Réessayez.');
+    } on FormatException {
+      throw const CustomerApiException('La réponse du serveur de commande est invalide.');
     }
   }
 
