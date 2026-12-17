@@ -145,12 +145,14 @@ class ProductReview {
   final int rating;
   final String comment;
   final DateTime? createdAt;
+  final String? orderId;
 
-  const ProductReview({required this.rating, required this.comment, this.createdAt});
+  const ProductReview({required this.rating, required this.comment, this.createdAt, this.orderId});
 
   factory ProductReview.fromJson(Map<String, dynamic> json) => ProductReview(
     rating: Product._parseInt(json['rating']).clamp(1, 5),
     comment: json['comment']?.toString() ?? '',
     createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
+    orderId: json['order_id']?.toString(),
   );
 }

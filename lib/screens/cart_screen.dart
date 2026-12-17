@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/shopping_state.dart';
 import '../models/product.dart';
+import '../models/cart_pricing.dart';
 import '../widgets/product_image.dart';
 import 'customer_details_screen.dart';
 
@@ -46,10 +47,7 @@ class CartScreen extends StatelessWidget {
               ),
             );
           }
-          final total = items.fold<double>(
-            0,
-            (sum, item) => sum + item.product.price * item.quantity,
-          );
+          final pricing = CartPricing.calculate(items);
           final hasUnavailable = items.any((item) => !item.product.inStock);
           return Column(
             children: [
@@ -146,14 +144,15 @@ class CartScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        'Total : ${total.toStringAsFixed(2)} TND',
-                        textAlign: TextAlign.end,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
+                      _priceRow('Sous-total', pricing.subtotal),
+                      if (pricing.discount > 0)
+                        _priceRow('Remise', -pricing.discount, color: colors.primary),
+                      _priceRow('Livraison', pricing.deliveryFee),
+                      _priceRow('Total', pricing.total, bold: true),
+                      if (pricing.unitCount == 2)
+                        const Text('20 % de remise sur le deuxieme article.'),
+                      if (pricing.unitCount >= 3)
+                        const Text('20 % de remise sur le total et livraison offerte !'),
                       const SizedBox(height: 10),
                       FilledButton(
                         onPressed: hasUnavailable
@@ -177,4 +176,16 @@ class CartScreen extends StatelessWidget {
       ),
     );
   }
+
+  Widget _priceRow(String label, double amount, {Color? color, bool bold = false}) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label, style: TextStyle(color: color, fontWeight: bold ? FontWeight.w800 : null)),
+            Text('${amount.toStringAsFixed(2)} TND', style: TextStyle(color: color, fontWeight: bold ? FontWeight.w800 : null)),
+          ],
+        ),
+      );
 }

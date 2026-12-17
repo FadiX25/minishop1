@@ -72,13 +72,18 @@ existing web app deployment, choose **New version**, and click **Deploy**. This
 updates the existing `/exec` URL used by the app. Creating a separate deployment
 creates a different URL that must be configured in the app.
 
-Checkout uses cash on delivery; the app collects no payment details. Orders
-are saved as pending, with payment marked `due_on_delivery`. The client sends a
-stable request ID and Apps Script returns the existing order on retry, avoiding
-duplicate rows. The script appends the new order columns to an existing Order
-Table automatically. The current checkout sends a cart as an `items` JSON field
-with displayed prices; the script verifies each price against the live catalog.
-Redeploy the updated `Code.gs` as a new version before using checkout.
+Checkout uses cash on delivery and collects no payment details. Orders are
+marked `due_on_delivery`. The client sends a stable request ID and Apps Script
+returns the existing order on retry, avoiding duplicate rows. The script
+appends new order columns automatically and verifies displayed prices against
+the live catalog. Redeploy the updated `Code.gs` as a new version before using
+checkout.
+
+Promotions count item units: for exactly two units, the lower-priced unit gets
+20% off and delivery is 7 TND. For three or more units, the order gets 20% off
+the subtotal and delivery is free. The cart, checkout, and Apps Script use the
+same rules; the server-calculated subtotal, discount, delivery fee, and final
+total are saved with the order.
 
 ## Stock assistant
 

@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../config/app_config.dart';
 import '../data/customer_api_client.dart';
+import '../data/review_state.dart';
 import '../models/cart_item.dart';
+import '../models/product.dart';
+import 'rating_stars.dart';
 
 class ReviewSubmissionCard extends StatefulWidget {
   final CartItem item;
@@ -48,6 +51,15 @@ class _ReviewSubmissionCardState extends State<ReviewSubmissionCard> {
         rating: _rating,
         comment: _commentController.text,
       );
+      reviewStore.add(
+        widget.item.product.id,
+        ProductReview(
+          rating: _rating,
+          comment: _commentController.text.trim(),
+          createdAt: DateTime.now(),
+          orderId: widget.orderId,
+        ),
+      );
       if (mounted) setState(() => _sent = true);
     } on CustomerApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
@@ -63,11 +75,16 @@ class _ReviewSubmissionCardState extends State<ReviewSubmissionCard> {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: _sent
-            ? Row(
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.verified_rounded, color: Colors.green),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text('Merci pour votre avis sur ${widget.item.product.title} !')),
+                  Row(children: [const Icon(Icons.verified_rounded, color: Colors.green), const SizedBox(width: 10), Expanded(child: Text('Votre avis est publié pour ${widget.item.product.title}.'))]),
+                  const SizedBox(height: 8),
+                  RatingStars(rating: _rating.toDouble()),
+                  if (_commentController.text.trim().isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(_commentController.text.trim()),
+                  ],
                 ],
               )
             : Column(

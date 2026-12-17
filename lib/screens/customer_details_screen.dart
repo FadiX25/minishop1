@@ -6,6 +6,7 @@ import '../config/app_config.dart';
 import '../data/customer_api_client.dart';
 import '../data/shopping_state.dart';
 import '../models/cart_item.dart';
+import '../models/cart_pricing.dart';
 import '../models/customer_details.dart';
 import '../widgets/review_submission_card.dart';
 
@@ -117,6 +118,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
   }
 
   Widget _buildForm() {
+    final pricing = CartPricing.calculate(widget.items);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Form(
@@ -134,14 +136,15 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
               ),
               const SizedBox(height: 4),
             ],
-            Text(
-              'Total : ${widget.items.fold<double>(0, (sum, item) => sum + item.product.price * item.quantity).toStringAsFixed(2)} TND',
-              style: const TextStyle(
-                color: Color(0xFF5B5FEF),
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+            _priceRow('Sous-total', pricing.subtotal),
+            if (pricing.discount > 0)
+              _priceRow('Remise', -pricing.discount, color: Theme.of(context).colorScheme.primary),
+            _priceRow('Livraison', pricing.deliveryFee),
+            _priceRow('Total à payer', pricing.total, bold: true),
+            if (pricing.unitCount == 2)
+              const Text('20 % de remise sur le deuxieme article.'),
+            if (pricing.unitCount >= 3)
+              const Text('20 % de remise sur le total et livraison offerte !'),
             const SizedBox(height: 20),
             const Text(
               'Vos informations',
@@ -149,12 +152,10 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
             ),
             const SizedBox(height: 12),
             Card(
-              child: ListTile(
-                leading: const Icon(Icons.payments_outlined),
-                title: const Text('Paiement à la livraison'),
-                subtitle: const Text(
-                  'Réglez votre commande en espèces à la réception.',
-                ),
+              child: const ListTile(
+                leading: Icon(Icons.payments_outlined),
+                title: Text('Paiement à la livraison'),
+                subtitle: Text('Payez en espèces à la réception.'),
               ),
             ),
             const SizedBox(height: 12),
@@ -240,6 +241,18 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
     );
   }
 
+  Widget _priceRow(String label, double amount, {Color? color, bool bold = false}) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label, style: TextStyle(color: color, fontWeight: bold ? FontWeight.w800 : null)),
+            Text('${amount.toStringAsFixed(2)} TND', style: TextStyle(color: color, fontWeight: bold ? FontWeight.w800 : null)),
+          ],
+        ),
+      );
+
   Widget _buildConfirmation(BuildContext context) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -254,7 +267,11 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
             SelectableText('Order number: $_orderId', textAlign: TextAlign.center),
           ],
           const SizedBox(height: 8),
-          const Text('La boutique pourra vous contacter pour finaliser votre commande. Donnez votre avis sur vos articles :', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF71717A))),
+          const Text(
+            'La boutique pourra vous contacter pour finaliser votre commande. Donnez votre avis sur vos articles :',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Color(0xFF71717A)),
+          ),
           const SizedBox(height: 16),
           for (final item in widget.items)
             ReviewSubmissionCard(item: item, orderId: _orderId ?? '', email: _emailController.text.trim()),

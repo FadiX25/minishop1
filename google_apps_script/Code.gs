@@ -19,7 +19,10 @@ const ORDER_HEADERS = [
   'delivery_address',
   'request_id',
   'payment_method',
-  'payment_status'
+  'payment_status',
+  'subtotal_tnd',
+  'discount_tnd',
+  'delivery_fee_tnd'
 ];
 
 function doGet() {
@@ -91,7 +94,8 @@ function doPost(e) {
     const deliveryAddress = clean(parameters.delivery_address);
     const requestId = clean(parameters.request_id);
     if (!/^[A-Za-z0-9-]{10,80}$/.test(requestId)) throw new Error('A valid request ID is required.');
-    if (clean(parameters.payment_method) !== 'cash_on_delivery') throw new Error('Only cash on delivery is supported.');
+    const paymentMethod = clean(parameters.payment_method);
+    if (paymentMethod !== 'cash_on_delivery') throw new Error('Unsupported payment method.');
     if (firstName.length > 80 || lastName.length > 80 || phoneNumber.length > 32 || deliveryAddress.length > 300) {
       throw new Error('Customer details exceed the allowed field lengths.');
     }
@@ -118,9 +122,20 @@ function doPost(e) {
       }
       return { product, quantity, unitPrice };
     });
-    const orderTotal = Math.round(orderItems.reduce(
+    const subtotal = roundMoney(orderItems.reduce(
       (sum, item) => sum + item.unitPrice * item.quantity, 0
-    ) * 100) / 100;
+    ));
+    const unitCount = orderItems.reduce((sum, item) => sum + item.quantity, 0);
+    const unitPrices = [];
+    orderItems.forEach(item => {
+      for (let i = 0; i < item.quantity; i++) unitPrices.push(item.unitPrice);
+    });
+    unitPrices.sort((a, b) => a - b);
+    let discount = 0;
+    let deliveryFee = unitCount === 0 || unitCount >= 3 ? 0 : 7;
+    if (unitCount >= 3) discount = roundMoney(subtotal * 0.20);
+    else if (unitCount === 2) discount = roundMoney(unitPrices[1] * 0.20);
+    const orderTotal = roundMoney(subtotal - discount + deliveryFee);
 
     const lock = LockService.getScriptLock();
     lock.waitLock(10000);
@@ -160,8 +175,11 @@ function doPost(e) {
           phone_number: phoneNumber,
           delivery_address: deliveryAddress,
           request_id: requestId,
-          payment_method: 'cash_on_delivery',
-          payment_status: 'due_on_delivery'
+          payment_method: paymentMethod,
+          payment_status: 'due_on_delivery',
+          subtotal_tnd: subtotal,
+          discount_tnd: discount,
+          delivery_fee_tnd: deliveryFee
         };
         return headers.map(header => safeCell(values[header] == null ? '' : values[header]));
       });
@@ -255,7 +273,12 @@ function getReviewsByProduct(spreadsheet) {
     const rating = Number(row[indexes.rating]);
     if (!productId || !Number.isInteger(rating) || rating < 1 || rating > 5) return;
     if (!result[productId]) result[productId] = [];
-    result[productId].push({ rating, comment: row[indexes.comment], created_at: row[indexes.created_at] });
+    result[productId].push({
+      rating,
+      comment: row[indexes.comment],
+      created_at: row[indexes.created_at],
+      order_id: indexes.order_id === undefined ? '' : row[indexes.order_id]
+    });
   });
   Object.values(result).forEach(reviews => reviews.reverse());
   return result;
@@ -297,6 +320,10 @@ function isUnavailable(value) {
 
 function clean(value) {
   return String(value == null ? '' : value).trim();
+}
+
+function roundMoney(value) {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
 function safeCell(value) {
