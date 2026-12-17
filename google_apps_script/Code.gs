@@ -14,7 +14,10 @@ const ORDER_HEADERS = [
   'first_name',
   'last_name',
   'phone_number',
-  'delivery_address'
+  'delivery_address',
+  'request_id',
+  'payment_method',
+  'payment_status'
 ];
 
 function doGet() {
@@ -46,7 +49,7 @@ function doGet() {
 function doPost(e) {
   try {
     const parameters = e && e.parameter ? e.parameter : {};
-    const required = ['email', 'first_name', 'last_name', 'phone_number', 'delivery_address', 'items'];
+    const required = ['email', 'first_name', 'last_name', 'phone_number', 'delivery_address', 'items', 'request_id', 'payment_method'];
     const missing = required.filter(field => !String(parameters[field] || '').trim());
     if (missing.length) throw new Error(`Missing order fields: ${missing.join(', ')}`);
 
@@ -56,6 +59,9 @@ function doPost(e) {
     const lastName = clean(parameters.last_name);
     const phoneNumber = clean(parameters.phone_number);
     const deliveryAddress = clean(parameters.delivery_address);
+    const requestId = clean(parameters.request_id);
+    if (!/^[A-Za-z0-9-]{10,80}$/.test(requestId)) throw new Error('A valid request ID is required.');
+    if (clean(parameters.payment_method) !== 'cash_on_delivery') throw new Error('Only cash on delivery is supported.');
     if (firstName.length > 80 || lastName.length > 80 || phoneNumber.length > 32 || deliveryAddress.length > 300) {
       throw new Error('Customer details exceed the allowed field lengths.');
     }
@@ -93,10 +99,20 @@ function doPost(e) {
       if (!sheet) sheet = spreadsheet.insertSheet(ORDER_SHEET_NAME);
       if (sheet.getLastRow() === 0) sheet.appendRow(ORDER_HEADERS);
       else ensureOrderHeaders(sheet);
-
-      const orderId = Utilities.getUuid();
       const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]
         .map(header => String(header).trim());
+      const requestIdColumn = headers.indexOf('request_id') + 1;
+      if (sheet.getLastRow() > 1) {
+        const requestIds = sheet.getRange(2, requestIdColumn, sheet.getLastRow() - 1, 1).getDisplayValues();
+        const existingIndex = requestIds.findIndex(row => row[0] === requestId);
+        if (existingIndex >= 0) {
+          const orderIdColumn = headers.indexOf('order_id') + 1;
+          const existingOrderId = sheet.getRange(existingIndex + 2, orderIdColumn).getDisplayValue();
+          return jsonOutput({ success: true, order_id: existingOrderId, duplicate: true });
+        }
+      }
+
+      const orderId = Utilities.getUuid();
       const createdAt = new Date();
       const rows = orderItems.map(({ product, quantity, unitPrice }) => {
         const values = {
@@ -112,7 +128,10 @@ function doPost(e) {
           first_name: firstName,
           last_name: lastName,
           phone_number: phoneNumber,
-          delivery_address: deliveryAddress
+          delivery_address: deliveryAddress,
+          request_id: requestId,
+          payment_method: 'cash_on_delivery',
+          payment_status: 'due_on_delivery'
         };
         return headers.map(header => safeCell(values[header] == null ? '' : values[header]));
       });
@@ -146,11 +165,12 @@ function findProduct(spreadsheet, productId) {
 }
 
 function ensureOrderHeaders(sheet) {
-  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]
+  let headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]
     .map(header => String(header).trim());
   const missing = ORDER_HEADERS.filter(header => !headers.includes(header));
   if (missing.length) {
-    throw new Error(`Order Table is missing columns: ${missing.join(', ')}. Add these headers to row 1.`);
+    sheet.getRange(1, headers.length + 1, 1, missing.length).setValues([missing]);
+    headers = headers.concat(missing);
   }
 }
 

@@ -20,7 +20,31 @@ class CartScreen extends StatelessWidget {
         builder: (context, _) {
           final items = cartStore.itemsFor(catalog);
           if (items.isEmpty) {
-            return const Center(child: Text('Votre panier est vide.'));
+            if (cartStore.itemCount == 0) {
+              return const Center(child: Text('Votre panier est vide.'));
+            }
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.sync_problem_rounded, size: 48),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Les produits du panier ne sont plus dans le catalogue.',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      onPressed: cartStore.clear,
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Vider le panier'),
+                    ),
+                  ],
+                ),
+              ),
+            );
           }
           final total = items.fold<double>(
             0,

@@ -1,8 +1,8 @@
-# MiniShop — presentation brief
+# TeckNo — presentation brief
 
 ## Elevator pitch
 
-MiniShop is a Flutter shopping app for browsing a small retail catalog, saving
+TeckNo is a Flutter shopping app for browsing a small retail catalog, saving
 favorite products, building a cart, and sending a pending order to the shop. It
 also includes an AI stock assistant that answers product questions through an
 n8n webhook.
@@ -86,8 +86,8 @@ be summed across rows for a multi-product order.
 
 ## Current scope and limitations
 
-- Checkout records a **pending order request**. The app does not take payment,
-  provide order-history tracking, or manage fulfillment.
+- Checkout records a **pending cash-on-delivery order request**. The app does
+  not collect payment details, provide order-history tracking, or manage fulfillment.
 - The catalog exposes availability as a status, but the app does not reserve or
   decrement a numeric stock quantity. Multiple orders can therefore exceed
   actual stock unless the shop reconciles orders manually.
@@ -98,9 +98,8 @@ be summed across rows for a multi-product order.
 - A key embedded in a distributed Flutter app can be extracted. Use a
   server-side proxy for a public production release rather than shipping the
   n8n credential in the client.
-- Order capture depends on deploying the matching Apps Script version and
-  having the expected `Order Table` headers. The live catalog was reachable,
-  but checkout POST behavior has not been verified end to end.
+- Order capture depends on deploying the matching Apps Script version. Missing
+  order columns are appended automatically when an order is received.
 - Remote ratings and numeric stock counts are not currently fully represented
   by the Flutter product model.
 - Some French strings in the source appear to have character-encoding issues;
@@ -108,7 +107,7 @@ be summed across rows for a multi-product order.
 
 ## Suggested slide outline
 
-1. **MiniShop:** the shopping experience and its goal.
+1. **TeckNo:** the shopping experience and its goal.
 2. **Customer need:** product discovery, availability questions, and order
    contact in one place.
 3. **Explore:** catalog, search, categories, sorting, and product details.
@@ -117,7 +116,7 @@ be summed across rows for a multi-product order.
 6. **Ask the assistant:** in-app chat connected to the n8n stock workflow.
 7. **Technology:** Flutter, Google Sheets, Apps Script, local preferences, and
    n8n.
-8. **Next steps:** payment, stock reservation, order tracking, secure AI proxy,
+8. **Next steps:** stock reservation, order tracking, secure AI proxy,
    and final integration validation.
 
 ## Short live-demo script

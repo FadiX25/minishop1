@@ -1,4 +1,8 @@
-# minishop1
+# TeckNo
+
+TeckNo is a mobile shopping app for Android and iOS. Mobile builds are the
+supported targets; desktop and web platform folders are retained only as
+Flutter scaffolding.
 
 A new Flutter project.
 
@@ -37,10 +41,11 @@ access Google Sheets directly and does not contain Google credentials.
    quantity, unit price, order total, and customer contact and delivery details.
    Each product in a cart is saved as one row; rows for the same order share an
    order ID. `total_price_tnd` contains the full order total on each row. If the
-   tab already exists, its first row must include the headers in
-   `google_apps_script/Code.gs` (`ORDER_HEADERS`). Restrict access to this tab
-   because it contains personal information. Orders are recorded as `pending`;
-   this app does not collect payment or reduce inventory quantities.
+   tab already exists, its first row must include its current columns; the script
+   appends any new order columns automatically. Restrict access to this tab because it contains
+   personal information. Orders are recorded as pending; stock quantities are
+   not decremented because the catalog schema provides availability, not a
+   numeric inventory count.
 7. Click **Deploy**, authorize the script when prompted, then copy the web app
    URL ending in `/exec`.
 8. The deployed URL can be set as the app's default in
@@ -67,10 +72,13 @@ existing web app deployment, choose **New version**, and click **Deploy**. This
 updates the existing `/exec` URL used by the app. Creating a separate deployment
 creates a different URL that must be configured in the app.
 
-The current checkout sends a cart as an `items` JSON field with the displayed
-unit prices. The script rejects carts if catalog prices changed. Redeploy the
-updated `Code.gs` as a new version before using cart checkout; older deployments
-accept the previous single-product request format.
+Checkout uses cash on delivery; the app collects no payment details. Orders
+are saved as pending, with payment marked `due_on_delivery`. The client sends a
+stable request ID and Apps Script returns the existing order on retry, avoiding
+duplicate rows. The script appends the new order columns to an existing Order
+Table automatically. The current checkout sends a cart as an `items` JSON field
+with displayed prices; the script verifies each price against the live catalog.
+Redeploy the updated `Code.gs` as a new version before using checkout.
 
 ## Stock assistant
 
@@ -84,12 +92,23 @@ to the local, Git-ignored `stock_agent.private.json` file:
 }
 ```
 
-Use **Run and Debug → MiniShop (Windows)** in VS Code to start the app with the
-local config automatically. From a terminal, use:
+Connect an Android phone or start an Android emulator, then use **Run and Debug
+→ TeckNo (Mobile)** in VS Code to start the app with the local config. From a
+terminal, use:
 
 ```powershell
-flutter run -d windows --dart-define-from-file=stock_agent.private.json
+flutter devices
+flutter run --dart-define-from-file=stock_agent.private.json
 ```
+
+Create an Android release package with:
+
+```powershell
+flutter build apk --release --dart-define-from-file=stock_agent.private.json
+```
+
+iOS builds require macOS with Xcode installed. Select an iPhone or simulator
+with `flutter devices`, then run `flutter run --dart-define-from-file=stock_agent.private.json`.
 
 The example file is `stock_agent.private.example.json`. The private file is
 excluded from Git. Override the webhook with `STOCK_AGENT_WEBHOOK_URL` only

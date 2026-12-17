@@ -78,7 +78,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('MiniShop'), findsOneWidget);
+    expect(find.text('TeckNo'), findsOneWidget);
     expect(find.text('Smartphone Nova X'), findsOneWidget);
 
     await tester.tap(find.text('Téléphones'));
@@ -161,6 +161,8 @@ void main() {
       'last_name': 'Smith',
       'phone_number': '+21612345678',
       'delivery_address': '1 Main Street',
+      'request_id': '',
+      'payment_method': 'cash_on_delivery',
       'items': '[{"product_id":1,"quantity":2,"unit_price_tnd":10.0}]',
     });
     expect(postCount, 1);

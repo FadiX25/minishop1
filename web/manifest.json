@@ -1,11 +1,11 @@
 {
-    "name": "minishop1",
-    "short_name": "minishop1",
+    "name": "TeckNo",
+    "short_name": "TeckNo",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Discover tech products, save favorites, and place orders with TeckNo.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

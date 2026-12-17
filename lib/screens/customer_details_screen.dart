@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../config/app_config.dart';
@@ -17,6 +19,8 @@ class CustomerDetailsScreen extends StatefulWidget {
 }
 
 class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
+  final String _requestId =
+      '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}';
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _firstNameController = TextEditingController();
@@ -53,6 +57,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
           lastName: _lastNameController.text.trim(),
           phoneNumber: _phoneController.text.trim(),
           deliveryAddress: _addressController.text.trim(),
+          requestId: _requestId,
         ),
         items: widget.items,
       );
@@ -140,6 +145,16 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
             const Text(
               'Vos informations',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.payments_outlined),
+                title: const Text('Paiement à la livraison'),
+                subtitle: const Text(
+                  'Réglez votre commande en espèces à la réception.',
+                ),
+              ),
             ),
             const SizedBox(height: 12),
             TextFormField(

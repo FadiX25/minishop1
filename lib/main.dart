@@ -6,7 +6,12 @@ import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Future.wait([favoritesStore.load(), cartStore.load()]);
+  try {
+    await Future.wait([favoritesStore.load(), cartStore.load()]);
+  } catch (error, stackTrace) {
+    debugPrint('Could not restore saved shopping data: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }
   runApp(const MyApp());
 }
 
@@ -18,7 +23,7 @@ class MyApp extends StatelessWidget {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: themeMode,
       builder: (context, mode, _) => MaterialApp(
-        title: 'MiniShop',
+        title: 'TeckNo',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),

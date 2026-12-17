@@ -8,6 +8,7 @@ class CustomerDetails {
   final String lastName;
   final String phoneNumber;
   final String deliveryAddress;
+  final String requestId;
 
   const CustomerDetails({
     required this.email,
@@ -15,6 +16,7 @@ class CustomerDetails {
     required this.lastName,
     required this.phoneNumber,
     required this.deliveryAddress,
+    this.requestId = '',
   });
 
   Map<String, String> toFormFields({required List<CartItem> items}) => {
@@ -23,6 +25,8 @@ class CustomerDetails {
     'last_name': lastName,
     'phone_number': phoneNumber,
     'delivery_address': deliveryAddress,
+    'request_id': requestId,
+    'payment_method': 'cash_on_delivery',
     'items': jsonEncode(
       items
           .map(

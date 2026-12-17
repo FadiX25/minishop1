@@ -22,10 +22,13 @@
 - Removed the unused `cupertino_icons` dependency and routed playground output through developer logging.
 - Display the product source URL and replaced misleading/no-op cart interactions with an explicit unavailable notice.
 
-## Customer data
+## Checkout and orders
 
-- No checkout flow or secure backend currently exists, so customer details are not collected or submitted.
-- Customer data must not be written directly to the User Table or exposed publicly.
+- Added a customer details form and order submission through Google Apps Script.
+- Validate the current catalog price and availability before recording an order.
+- Record pending orders in a restricted `Order Table`, with cash-on-delivery payment status.
+- Use request IDs to make retries within the same checkout idempotent.
+- Inventory decrement remains unavailable until the catalog has numeric stock quantities.
 
 ## UI redesign
 

@@ -269,7 +269,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                           Text(
-                            'MiniShop',
+                            'TeckNo',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 30,
